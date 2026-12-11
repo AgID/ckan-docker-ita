@@ -1,4 +1,4 @@
-# Changelog — serie CKAN 2.10 (branch `ckan-2.10`)
+# Changelog — serie CKAN 2.10 (ultima versione: commit `a3b44f1`)
 
 ## `2026-11-20` — immagine nginx: versione fissa 1.30.7 (aggiornamento di sicurezza)
 - `nginx/Dockerfile`: l'immagine di base passa da `nginx:stable-alpine` a `nginx:1.30.7-alpine`. nginx 1.30.7 (18/11/2026) corregge le vulnerabilita' note come NGINX2Root (CVE-2026-123007, CVE-2026-123633, CVE-2026-123634, CVE-2026-121810, CVE-2026-113425); sono affette tutte le versioni fino alla 1.30.6.

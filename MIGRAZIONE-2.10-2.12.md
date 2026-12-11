@@ -7,7 +7,7 @@ La serie CKAN 2.10 è a **fine supporto**: le vulnerabilità scoperte dopo la 2.
 non vengono più corrette. La 2.12 riceve le correzioni di sicurezza (vedi il
 [CHANGELOG](CHANGELOG.md)).
 
-La versione 2.10 resta disponibile nel branch **`ckan-2.10`** del repository (congelato, senza ulteriori sviluppi), sia per
+La versione 2.10 resta disponibile nella storia del repository, al commit **`a3b44f1`** (ultima versione 2.10, congelata), sia per
 consultazione sia per un eventuale rollback.
 
 Le strade sono due:
@@ -192,14 +192,14 @@ docker compose exec ckan tail -f /var/lib/ckan/reindex.log
 
 Se il container `ckan` si è fermato con «STOP: il database e' di CKAN 2.10» senza
 che si volesse migrare, il database **non è stato modificato**. Basta tornare al branch
-2.10 (`git checkout ckan-2.10`, ripristinare il vecchio `.env`,
+2.10 (`git checkout a3b44f1`, ripristinare il vecchio `.env`,
 `docker compose build --pull && docker compose up -d`).
 
 Se qualcosa non va prima di riaprire il portale agli utenti:
 
 ```sh
 docker compose down
-git checkout ckan-2.10
+git checkout a3b44f1
 cp ~/backup-ckan210/env.2.10 .env
 P=$(grep '^COMPOSE_PROJECT_NAME=' ~/backup-ckan210/env.2.10 | cut -d= -f2); P=${P:-$(basename "$PWD")}
 docker volume rm ${P}_pg_data ${P}_solr_data
@@ -212,5 +212,5 @@ docker compose build --pull && docker compose up -d
 docker compose exec -d ckan sh -c "ckan -c \$CKAN_INI search-index rebuild -e"
 ```
 
-Dopo il rollback la cartella resta sul branch `ckan-2.10`: per riprovare la migrazione,
+Dopo il rollback la cartella resta sul commit `a3b44f1` (2.10): per riprovare la migrazione,
 ripartire dal passo 3.

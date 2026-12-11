@@ -95,7 +95,7 @@ PYEOF
  Questa immagine e' CKAN 2.12: all'avvio aggiornerebbe lo schema del
  database e la modifica NON e' reversibile.
 
- - Per restare sulla 2.10:   git checkout ckan-2.10
+ - Per restare sulla 2.10:   git checkout a3b44f1
                              docker compose build --pull && docker compose up -d
  - Per migrare alla 2.12:    seguire MIGRAZIONE-2.10-2.12.md (backup,
                              .env nuovo), poi nel .env CKAN_MIGRATE_FROM_210=true
