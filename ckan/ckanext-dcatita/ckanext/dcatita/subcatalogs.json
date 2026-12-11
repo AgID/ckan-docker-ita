@@ -1,0 +1,567 @@
+{
+  "_doc": [
+    "Mappa dei cataloghi federati harvestati da dati.gov.it, chiave = sottostringa cercata in `match_field`",
+    "(default holder_identifier, cioe' il codice IPA dell'ente titolare).",
+    "base_uri:  sostituisce ckanext.dcat.base_uri nelle URI di dataset e distribuzioni (dcat:Dataset/dcat:Distribution)",
+    "homepage:  foaf:homepage del subcatalog (dct:hasPart) — se assente si usa base_uri",
+    "publisher: dct:publisher del subcatalog quando l'harvest non ha fornito source_catalog_publisher",
+    "language / modified_from_extra: dct:language e dct:modified del subcatalog",
+    "replace:   sostituzioni aggiuntive nelle URI (lista di coppie [da, a])",
+    "access_url_from_download: true = dcat:accessURL = downloadURL invece della pagina risorsa CKAN",
+    "Le voci sono in ordine: vince la prima che matcha.",
+    "match_exact: true = il valore deve essere uguale (maiuscole e spazi esclusi) a una voce di match, non solo contenerla.",
+    "landing: dcat:landingPage dei dataset dell'ente. mode: 'name' = <base>/dataset/<name>; 'uri' = URI del dataset (base sostituita se 'base' e' data); 'url' = campo url del dataset; 'fixed' = 'value'. slash: aggiunge '/' prima di '#' (default true). strip: sottostringhe da rimuovere."
+  ],
+  "match_field": "holder_identifier",
+  "subcatalogs": [
+    {
+      "match": [
+        "m_lps"
+      ],
+      "base_uri": "http://dati.lavoro.gov.it/",
+      "publisher": {
+        "name": "Ministero del Lavoro",
+        "url": "http://dati.lavoro.gov.it/",
+        "type": "http://purl.org/adms/publishertype/NationalAuthority"
+      }
+    },
+    {
+      "match": [
+        "r_emiro"
+      ],
+      "base_uri": "https://dati.emilia-romagna.it/",
+      "homepage": "https://dati.emilia-romagna.it",
+      "replace": [
+        [
+          "dati.comune.fe.it",
+          "https://dati.comune.fe.it"
+        ]
+      ],
+      "skip_checksum": true,
+      "publisher": {
+        "name": "Regione Emilia-Romagna",
+        "url": "https://dati.emilia-romagna.it/",
+        "type": "http://purl.org/adms/publishertype/RegionalAuthority"
+      },
+      "landing": {
+        "mode": "name",
+        "base": "https://dati.emilia-romagna.it/"
+      }
+    },
+    {
+      "match": [
+        "r_marche"
+      ],
+      "base_uri": "https://dati.regione.marche.it/",
+      "publisher": {
+        "name": "Regione Marche",
+        "url": "https://dati.regione.marche.it/",
+        "type": "http://purl.org/adms/publishertype/RegionalAuthority"
+      },
+      "landing": {
+        "mode": "name",
+        "base": "https://dati.regione.marche.it/"
+      }
+    },
+    {
+      "match": [
+        "r_toscan"
+      ],
+      "base_uri": "https://dati.toscana.it/",
+      "publisher": {
+        "name": "Regione Toscana",
+        "url": "https://dati.toscana.it/",
+        "type": "http://purl.org/adms/publishertype/RegionalAuthority"
+      },
+      "landing": {
+        "mode": "name",
+        "base": "https://dati.toscana.it/"
+      }
+    },
+    {
+      "match": [
+        "r_basili"
+      ],
+      "base_uri": "https://dati.regione.basilicata.it/catalog/",
+      "homepage": "https://dati.regione.basilicata.it",
+      "publisher": {
+        "name": "Regione Basilicata",
+        "url": "https://dati.regione.basilicata.it/",
+        "type": "http://purl.org/adms/publishertype/RegionalAuthority"
+      },
+      "landing": {
+        "mode": "uri",
+        "base": "https://dati.regione.basilicata.it/catalog/"
+      }
+    },
+    {
+      "match": [
+        "r_lazio"
+      ],
+      "base_uri": "http://dati.lazio.it/catalog/",
+      "homepage": "http://dati.regione.lazio.it",
+      "frequency_unknown": true,
+      "landing": {
+        "mode": "uri",
+        "base": "http://dati.lazio.it/catalog/"
+      }
+    },
+    {
+      "match": [
+        "aci"
+      ],
+      "match_exact": true,
+      "base_uri": "http://lod.aci.it/",
+      "homepage": "http://lod.aci.it/",
+      "language": "ITA",
+      "modified_from_extra": "dcat_modified",
+      "publisher": {
+        "name": "OpenData Aci",
+        "url": "http://lod.aci.it/",
+        "type": "http://purl.org/adms/publishertype/NationalAuthority"
+      },
+      "landing": {
+        "mode": "name",
+        "base": "http://lod.aci.it/"
+      }
+    },
+    {
+      "match": [
+        "c_l219",
+        "00514490010"
+      ],
+      "base_uri": "http://aperto.comune.torino.it/",
+      "publisher": {
+        "name": "Comune di Torino",
+        "url": "http://aperto.comune.torino.it/",
+        "type": "http://purl.org/adms/publishertype/LocalAuthority"
+      },
+      "landing": {
+        "mode": "name",
+        "base": "http://aperto.comune.torino.it/"
+      }
+    },
+    {
+      "match": [
+        "cr_campa"
+      ],
+      "base_uri": "http://opendata-crc.di.unisa.it/",
+      "publisher": {
+        "name": "Consiglio Regionale della Campania",
+        "url": "http://opendata-crc.di.unisa.it/",
+        "type": "http://purl.org/adms/publishertype/RegionalAuthority"
+      },
+      "landing": {
+        "mode": "name",
+        "base": "http://opendata-crc.di.unisa.it/",
+        "slash": false,
+        "strip": [
+          "CONSIGLIO%20REGIONE%20CAMPANIA",
+          "CONSIGLIO REGIONE CAMPANIA",
+          "Consiglio%20Regionale%20Campania",
+          "Consiglio Regionale Campania"
+        ]
+      }
+    },
+    {
+      "match": [
+        "00304260409"
+      ],
+      "base_uri": "https://opendata.comune.rimini.it/",
+      "publisher": {
+        "name": "Comune di Rimini",
+        "url": "https://opendata.comune.rimini.it/",
+        "type": "http://purl.org/adms/publishertype/LocalAuthority"
+      },
+      "landing": {
+        "mode": "uri",
+        "base": "https://opendata.comune.rimini.it/",
+        "slash": false
+      }
+    },
+    {
+      "match": [
+        "c_a345"
+      ],
+      "base_uri": "https://ckan.opendatalaquila.it/",
+      "publisher": {
+        "name": "OpenData Aquila",
+        "url": "https://ckan.opendatalaquila.it/",
+        "type": "http://purl.org/adms/publishertype/LocalAuthority"
+      },
+      "landing": {
+        "mode": "uri",
+        "base": "https://ckan.opendatalaquila.it",
+        "slash": false
+      }
+    },
+    {
+      "match": [
+        "uds_ca"
+      ],
+      "base_uri": "https://data.tdm-project.it/",
+      "publisher": {
+        "name": "Università di Cagliari - Dataset relativi al progetto TDM",
+        "url": "https://data.tdm-project.it/",
+        "type": "http://purl.org/adms/publishertype/RegionalAuthority"
+      }
+    },
+    {
+      "match": [
+        "m_it"
+      ],
+      "base_uri": "https://www.interno.gov.it/",
+      "publisher": {
+        "name": "Ministero degli Interni",
+        "url": "https://www.interno.gov.it/",
+        "type": "http://purl.org/adms/publishertype/NationalAuthority"
+      }
+    },
+    {
+      "match": [
+        "m_inf"
+      ],
+      "base_uri": "https://dati.mit.gov.it/",
+      "distribution_only": true
+    },
+    {
+      "match": [
+        "cmna"
+      ],
+      "base_uri": "https://dati.cittametropolitana.na.it/",
+      "distribution_only": true,
+      "landing": {
+        "mode": "name",
+        "base": "https://dati.cittametropolitana.na.it/"
+      }
+    },
+    {
+      "match": [
+        "piersoft"
+      ],
+      "base_uri": "https://www.piersoft.it/",
+      "dataset_only": true
+    },
+    {
+      "match": [
+        "c_e506"
+      ],
+      "base_uri": "http://dati.comune.lecce.it/",
+      "landing": {
+        "mode": "uri"
+      }
+    },
+    {
+      "match": [
+        "uni_ba"
+      ],
+      "homepage": "http://opendata.uniba.it/",
+      "landing": {
+        "mode": "uri",
+        "base": "https://opendata.uniba.it",
+        "slash": false
+      }
+    },
+    {
+      "match": [
+        "cciaan"
+      ],
+      "homepage": "https://opendata.marche.camcom.it",
+      "landing": {
+        "mode": "url"
+      }
+    },
+    {
+      "match": [
+        "c_g273",
+        "inps"
+      ],
+      "access_url_from_download": true,
+      "landing": {
+        "mode": "uri",
+        "base": "https://opendata.comune.palermo.it"
+      }
+    },
+    {
+      "match": [
+        "BDAP"
+      ],
+      "match_field": "holder_name",
+      "frequency_unknown": true,
+      "publisher": {
+        "name": "OpenData BDAP",
+        "url": "https://bdap-opendata.rgs.mef.gov.it/",
+        "type": "http://purl.org/adms/publishertype/NationalAuthority"
+      },
+      "landing": {
+        "mode": "uri",
+        "slash": false
+      }
+    },
+    {
+      "match": [
+        "KH5RHFCV"
+      ],
+      "landing": {
+        "mode": "name",
+        "base": "https://dati-ustat.mur.gov.it/"
+      }
+    },
+    {
+      "match": [
+        "c_a944"
+      ],
+      "landing": {
+        "mode": "uri"
+      }
+    },
+    {
+      "match": [
+        "r_friuve"
+      ],
+      "landing": {
+        "mode": "uri"
+      }
+    },
+    {
+      "match": [
+        "regcal"
+      ],
+      "landing": {
+        "mode": "uri"
+      }
+    },
+    {
+      "match": [
+        "p_bz"
+      ],
+      "landing": {
+        "mode": "uri"
+      }
+    },
+    {
+      "match": [
+        "cvtiap"
+      ],
+      "landing": {
+        "mode": "uri"
+      }
+    },
+    {
+      "match": [
+        "04155080270"
+      ],
+      "landing": {
+        "mode": "uri"
+      }
+    },
+    {
+      "match": [
+        "c_d969"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://dati.comune.genova.it"
+      }
+    },
+    {
+      "match": [
+        "p_TN"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "http://dati.trentino.it"
+      }
+    },
+    {
+      "match": [
+        "r_veneto"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://dati.veneto.it"
+      }
+    },
+    {
+      "match": [
+        "anac"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://dati.anticorruzione.it/opendata"
+      }
+    },
+    {
+      "match": [
+        "c_f052"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "http://dati.comune.matera.it"
+      }
+    },
+    {
+      "match": [
+        "c_f158"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://opendata.comune.messina.it"
+      }
+    },
+    {
+      "match": [
+        "c_f205"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://dati.comune.milano.it"
+      }
+    },
+    {
+      "match": [
+        "m_bac"
+      ],
+      "landing": {
+        "mode": "fixed",
+        "value": "http://dati.san.beniculturali.it/dataset"
+      }
+    },
+    {
+      "match": [
+        "M_ef"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://sparql-noipa.mef.gov.it",
+        "slash": false
+      }
+    },
+    {
+      "match": [
+        "m_pi"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "http://dati.istruzione.it",
+        "slash": false
+      }
+    },
+    {
+      "match": [
+        "r_campan"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://dati.regione.campania.it"
+      }
+    },
+    {
+      "match": [
+        "uni_bo"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://dati.unibo.it",
+        "slash": false
+      }
+    },
+    {
+      "match": [
+        "r_sicili"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://dati.regione.sicilia.it",
+        "slash": false
+      }
+    },
+    {
+      "match": [
+        "c_h501"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://dati.comune.roma.it",
+        "slash": false
+      }
+    },
+    {
+      "match": [
+        "m_sa"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "http://www.dati.salute.gov.it",
+        "slash": false
+      }
+    },
+    {
+      "match": [
+        "agid"
+      ],
+      "landing": {
+        "mode": "uri",
+        "base": "https://indicepa.gov.it",
+        "slash": false
+      }
+    }
+  ],
+  "publisher_type_by_ipa_prefix": {
+    "_doc": "dct:type del publisher del subcatalog in base al prefisso del codice IPA (holder_identifier)",
+    "r_": "http://purl.org/adms/publishertype/RegionalAuthority",
+    "p_": "http://purl.org/adms/publishertype/RegionalAuthority",
+    "m_": "http://purl.org/adms/publishertype/NationalAuthority",
+    "c_": "http://purl.org/adms/publishertype/LocalAuthority",
+    "inail": "http://purl.org/adms/publishertype/NationalAuthority",
+    "inps": "http://purl.org/adms/publishertype/NationalAuthority",
+    "agid": "http://purl.org/adms/publishertype/NationalAuthority",
+    "anac": "http://purl.org/adms/publishertype/NationalAuthority",
+    "ispra": "http://purl.org/adms/publishertype/NationalAuthority",
+    "pcm": "http://purl.org/adms/publishertype/NationalAuthority"
+  },
+  "license_map": {
+    "_doc": "Lato parse/harvest: URI di licenza -> URI canonica (chiave esatta; le catene vengono seguite)",
+    "https://w3id.org/italia/controlled-vocabulary/licences/A21:CCBY40": "https://w3id.org/italia/controlled-vocabulary/licences/A21_CCBY40",
+    "https://w3id.org/italia/controlled-vocabulary/licences/A11:CCO10": "https://w3id.org/italia/controlled-vocabulary/licences/A11_CCO10",
+    "https://w3id.org/italia/controlled-vocabulary/licences/A21_CCBY40": "https://creativecommons.org/licenses/by/4.0/",
+    "https://w3id.org/italia/controlled-vocabulary/licences/A11_CCO10": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "https://w3id.org/italia/controlled-vocabulary/licences/A29_IODL20": "https://www.dati.gov.it/content/italian-open-data-license-v20",
+    "https://w3id.org/italia/controlled-vocabulary/licences/C1_Unknown": "https://creativecommons.org/licenses/by/4.0/",
+    "https://w3id.org/italia/controlled-vocabulary/licences/B11_CCBYNC40": "https://creativecommons.org/licenses/by/4.0/",
+    "https://sparql-noipa.mef.gov.it/metadata/Licenza": "https://creativecommons.org/licenses/by/4.0/",
+    "https://api.smartdatanet.it/metadataapi/api/license/CCBY": "https://creativecommons.org/licenses/by/4.0/",
+    "http://www.opendefinition.org/licenses/cc-by": "https://w3id.org/italia/controlled-vocabulary/licences/A21_CCBY40",
+    "http://www.opendefinition.org/licenses/odc-odbl": "https://w3id.org/italia/controlled-vocabulary/licences/A310_ODBL"
+  },
+  "license_map_graph": {
+    "_doc": "Lato TTL: sostituzioni applicate a dct:license delle distribuzioni",
+    "https://w3id.org/italia/controlled-vocabulary/licences/C1_Unknown": "http://creativecommons.org/licenses/by/4.0/",
+    "https://w3id.org/italia/controlled-vocabulary/licences/B11_CCBYNC40": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  "mimetype_by_format": {
+    "_doc": "dcat:mediaType (IANA) derivato dal formato normalizzato; le chiavi sono cercate come sottostringa, in ordine",
+    "RDF_TURTLE": "text/turtle",
+    "GEOJSON": "application/geo+json",
+    "SPARQL": "application/sparql-query",
+    "CSV": "text/csv",
+    "JSON": "application/json",
+    "ZIP": "application/zip",
+    "XML": "text/xml",
+    "RDF": "application/rdf+xml",
+    "XLS": "application/vnd.ms-excel",
+    "PARQUET": "application/vnd.apache.parquet",
+    "SHP": "application/zip",
+    "KML": "application/vnd.google-earth.kml+xml",
+    "GPX": "application/vnd.gpxsee.map+xml",
+    "N3": "text/n3",
+    "BIN": "text/csv",
+    "TSV": "text/tab-separated-values",
+    "HTML": "text/html",
+    "ODS": "application/vnd.oasis.opendocument.spreadsheet",
+    "PDF": "application/pdf",
+    "GPKG": "application/vnd.gentoo.gpkg",
+    "GRIB": "application/grib",
+    "BUFR": "application/bufr"
+  }
+}

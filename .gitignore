@@ -1,30 +1,18 @@
-# generic
+# generico
 .DS_Store
 .vagrant
 
 # python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
 
-# code & config
-_service-provider/*
-_solr/schema.xml
-_src/*
-local/*
+# configurazione locale
 .env
 
-# certificati generati a runtime
+# certificati generati a runtime e configurazione nginx di produzione
 nginx/certs/
+nginx/prod/default.conf
 *.pem
-
-# validatore web
-tools/validatore-web/node_modules/
-tools/validatore-web/dist/
-
-# pacchetto del report settimanale (tools/build_report_pyz.sh)
-tools/build/
-tools/dist/
-
-# credenziali del bot del report settimanale: mai in repo
-report-validazione.json
-run_validazione.conf

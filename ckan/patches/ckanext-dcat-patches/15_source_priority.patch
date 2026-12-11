@@ -1,0 +1,158 @@
+diff --git a/ckanext/dcat/harvesters/rdf.py b/ckanext/dcat/harvesters/rdf.py
+index a22e0b9..1e76f6c 100644
+--- a/ckanext/dcat/harvesters/rdf.py
++++ b/ckanext/dcat/harvesters/rdf.py
+@@ -258,6 +258,109 @@ class DCATRDFHarvester(DCATHarvester):
+ 
+         return object_ids
+ 
++    # --- ckan-docker-ita: priorita' tra sorgenti (ckan.harvest.source_priority) ---
++    def _source_priority_list(self):
++        raw = p.toolkit.config.get('ckan.harvest.source_priority', '') or ''
++        return [x.strip() for x in raw.replace(',', ' ').split() if x.strip()]
++
++    @staticmethod
++    def _harvest_source_id(harvest_object):
++        return harvest_object.source.id if harvest_object.source else harvest_object.harvest_source_id
++
++    def _is_priority_source(self, harvest_object):
++        prio = self._source_priority_list()
++        if not prio:
++            return False
++        pkg = model.Package.get(self._harvest_source_id(harvest_object))
++        return bool(pkg and pkg.name in prio)
++
++    def _source_priority_check(self, dataset, harvest_object):
++        '''
++        ckan.harvest.source_priority = slug-a slug-b ...  (prima = piu' alta)
++
++        Se esiste gia' un dataset attivo con lo stesso identifier, posseduto
++        (HarvestObject current) da un'altra sorgente:
++          - sorgente corrente con priorita' maggiore -> 'takeover': il dataset
++            della vecchia sorgente viene eliminato (purge) e ricreato da zero
++            da questa sorgente, con i suoi metadati
++          - sorgente proprietaria con priorita' maggiore -> 'skip': errore
++            nel job report che indica la sorgente prioritaria
++          - altrimenti (nessuna delle due in lista, dataset non harvestato) -> None
++        '''
++        prio = self._source_priority_list()
++        if not prio:
++            return None, None
++
++        identifier = dataset.get('identifier')
++        if not identifier:
++            for ex in dataset.get('extras') or []:
++                if ex.get('key') == 'identifier':
++                    identifier = ex.get('value')
++                    break
++        if not identifier:
++            return None, None
++
++        # CKAN 2.12: extras in JSONB su package (package_extra non esiste piu')
++        row = model.Session.query(model.Package.id) \
++            .filter(model.Package.type == 'dataset',
++                    model.Package.state == 'active',
++                    model.Package.extras['identifier'].astext == identifier) \
++            .first()
++        if not row:
++            return None, None
++        package_id = row[0]
++
++        owner_obj = model.Session.query(HarvestObject) \
++            .filter(HarvestObject.package_id == package_id) \
++            .filter(HarvestObject.current == True) \
++            .first()
++        if not owner_obj:
++            return None, None
++        owner_source_id = owner_obj.harvest_source_id
++        current_source_id = self._harvest_source_id(harvest_object)
++        if owner_source_id == current_source_id:
++            return None, None
++
++        def _slug(source_id):
++            pkg = model.Package.get(source_id)
++            return pkg.name if pkg else None
++
++        def _rank(slug):
++            return prio.index(slug) if slug in prio else len(prio)
++
++        cur_slug, own_slug = _slug(current_source_id), _slug(owner_source_id)
++        cur_rank, own_rank = _rank(cur_slug), _rank(own_slug)
++
++        if cur_rank < own_rank:
++            # Si stacca il dataset da TUTTI i suoi harvest object (FK verso
++            # package) e lo si elimina definitivamente: la sorgente prioritaria
++            # lo ricrea con i propri metadati completi, id e name compresi.
++            for obj in model.Session.query(HarvestObject) \
++                    .filter(HarvestObject.package_id == package_id).all():
++                obj.current = False
++                obj.package_id = None
++                obj.add()
++            model.Session.commit()
++            p.toolkit.get_action('dataset_purge')(
++                {'ignore_auth': True, 'user': self._get_user_name()},
++                {'id': package_id})
++            # il purge lascia nei log un NotFound dell'indicizzazione:
++            # si toglie esplicitamente il documento da Solr
++            try:
++                from ckan.lib.search import clear as search_clear
++                search_clear(package_id)
++            except Exception as e:
++                log.warning('source_priority: pulizia indice Solr di %s: %r', package_id, e)
++            log.info('source_priority: %s sostituisce il dataset %s (identifier %s) di %s',
++                     cur_slug, package_id, identifier, own_slug)
++            return 'takeover', None
++        if own_rank < cur_rank:
++            log.info('source_priority: %s salta identifier %s, gia\' di %s',
++                     cur_slug, identifier, own_slug)
++            return 'skip', own_slug
++        return None, None
++    # --- /source_priority ---
++
+     def fetch_stage(self, harvest_object):
+         # Nothing to do here
+         return True
+@@ -319,6 +422,22 @@ class DCATRDFHarvester(DCATHarvester):
+         # Check if a dataset with the same guid exists
+         existing_dataset = self._get_existing_dataset(harvest_object.guid)
+ 
++        # Priorita' tra sorgenti (ckan.harvest.source_priority): se un dataset
++        # con lo stesso dct:identifier appartiene a un'altra sorgente, decide
++        # la priorita' chi lo tiene. Opzione vuota = comportamento originale.
++        if not existing_dataset:
++            decision, owned = self._source_priority_check(dataset, harvest_object)
++            if decision == 'skip':
++                harvest_object.current = False
++                harvest_object.add()
++                self._save_object_error(
++                    'Create validation Error: identifier %s gia\' presente dalla sorgente prioritaria %s'
++                    % (dataset.get('identifier', ''), owned), harvest_object, 'Import')
++                model.Session.commit()
++                return True
++            # 'takeover': il dataset dell'altra sorgente e' stato rimosso,
++            # si prosegue con la creazione da zero
++
+         try:
+             package_plugin = lib_plugins.lookup_package_plugin(dataset.get('type', None))
+             if existing_dataset:
+@@ -397,6 +516,20 @@ class DCATRDFHarvester(DCATHarvester):
+                         )
+                         model.Session.flush()
+ 
++                        # source_priority: name gia' usato da un altro dataset
++                        # (omonimo) -> nome univoco con suffisso numerico
++                        if self._is_priority_source(harvest_object):
++                            taken = model.Session.query(model.Package.id) \
++                                .filter(model.Package.name == dataset['name'],
++                                        model.Package.state != 'deleted',
++                                        model.Package.id != dataset['id']) \
++                                .first()
++                            if taken:
++                                new_name = self._ensure_name_is_unique(dataset['name'])
++                                log.info('source_priority: name %s gia\' usato da %s, uso %s',
++                                         dataset['name'], taken[0], new_name)
++                                dataset['name'] = new_name
++
+                         p.toolkit.get_action('package_create')(context, dataset)
+                     else:
+                         log.info('Ignoring dataset %s' % name)

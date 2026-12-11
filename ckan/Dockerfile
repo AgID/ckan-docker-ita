@@ -1,162 +1,154 @@
-FROM ckan/ckan-base:2.10.11-py3.10 AS ckan
+# =====================================================================
+#  CKAN Docker per l'Italia — immagine CKAN 2.12
+#  Base ufficiale ckan/ckan-base (Python 3.14, utente non-root `ckan`, uid 503).
+#
+#  Estensioni, nell'ordine di installazione:
+#    upstream (pip, tag fissato) : ckanext-xloader, ckanext-harvest, ckanext-dcat
+#    patch minime a upstream     : patches/ckanext-xloader-patches, patches/ckanext-harvest-patches,
+#                                  patches/ckanext-dcat-patches
+#    fork nel repo (cartella ckan/): ckanext-dcatita, ckanext-dcatapit, ckanext-multilang,
+#                                  ckanext-oai-pmh-server, ckanext-dcat-ap-edp-mqa
+#    patch al core               : patches/ckan-core-patches
+#  Per aggiornare un'estensione upstream: cambiare il tag qui e riapplicare le patch.
+#  Storia della migrazione da 2.10: CHANGELOG.md
+# =====================================================================
+FROM ckan/ckan-base:2.12.1-py3.14
 
 USER root
 
-# Install any extensions needed by your CKAN instance
-# See Dockerfile.dev for more details and examples
-### Harvester ###
-#RUN pip3 install -e 'git+https://github.com/ckan/ckanext-harvest.git@master#egg=ckanext-harvest' && \
-COPY patches/ckanext-harvest ${APP_DIR}/src/ckanext-harvest
-RUN    pip3 install -e ${APP_DIR}/src/ckanext-harvest/
-RUN    pip3 install -r ${APP_DIR}/src/ckanext-harvest/requirements.txt
-# will also require gather_consumer and fetch_consumer processes running (please see https://github.com/ckan/ckanext-harvest)
+# Strumenti di base: `patch` serve al loop delle patch, nano/curl per il debug.
+# `apt-get upgrade`: aggiornamenti di sicurezza Debian non ancora presenti
+# nell'immagine base (perl, expat, pcre2, libssh2...).
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends git patch nano curl \
+    && rm -rf /var/lib/apt/lists/*
 
-### Scheming ###
-#RUN  pip3 install -e 'git+https://github.com/ckan/ckanext-scheming.git@master#egg=ckanext-scheming'
+# ---------------------------------------------------------------------
+#  ckanext-xloader (DataStore)
+# ---------------------------------------------------------------------
+# NB: le estensioni vanno installate in modalita' editable sotto ${SRC_DIR}
+# (PIP_SRC), altrimenti il namespace `ckanext` di /srv/app/src/ckan oscura
+# quello di site-packages e il plugin non viene trovato.
+RUN pip3 install --no-cache-dir -e git+https://github.com/ckan/ckanext-xloader.git@2.5.0#egg=ckanext-xloader \
+    && pip3 install --no-cache-dir -r ${SRC_DIR}/ckanext-xloader/requirements.txt
+# Backport del fix upstream 4572304 (xloader 2.6.0): su CKAN 2.12 notify()
+# chiamava resource_show su risorse appena marcate deleted -> NotFound nel
+# before_commit, che faceva fallire l'harvest (fetch/import). Rimuovere la
+# patch quando si passa a xloader >= 2.6.0.
+COPY patches/ckanext-xloader-patches ${APP_DIR}/patches/ckanext-xloader-patches
+RUN cd ${SRC_DIR}/ckanext-xloader && for f in ${APP_DIR}/patches/ckanext-xloader-patches/*.patch; do \
+        echo "Applying $f"; patch -p1 < "$f"; done
 
-### Pages ###
-#RUN  pip3 install -e git+https://github.com/ckan/ckanext-pages.git#egg=ckanext-pages
+# ---------------------------------------------------------------------
+#  ckanext-harvest upstream + patch locali (patches/ckanext-harvest-patches:
+#  normalizzazione dei cataloghi CKAN federati, id risorsa non-UUID,
+#  harvest source con URL duplicato, ordine dei job di job-all)
+# ---------------------------------------------------------------------
+# (dalla 1.6.3 le dipendenze stanno nel pyproject.toml: niente requirements.txt)
+RUN pip3 install --no-cache-dir -e git+https://github.com/ckan/ckanext-harvest.git@v1.6.3#egg=ckanext-harvest
+COPY patches/ckanext-harvest-patches ${APP_DIR}/patches/ckanext-harvest-patches
+RUN cd ${SRC_DIR}/ckanext-harvest && for f in ${APP_DIR}/patches/ckanext-harvest-patches/*.patch; do \
+        echo "Applying $f"; patch -p1 < "$f"; done
 
-RUN pip3 install pylons
-RUN pip3 install routes
+# ---------------------------------------------------------------------
+#  ckanext-dcat upstream (DCAT-AP 3) + 15 patch minime (patches/ckanext-dcat-patches:
+#  subcatalog per organizzazione, fq multipli sul catalog.ttl, file-type nel
+#  JSON harvester, export completo temporaneo per EDP, priorita' tra sorgenti) + ckanext-dcatita (regole dati.gov.it via interfacce
+#  ufficiali di ckanext-dcat, vedi ckanext-dcatita/README.md)
+# ---------------------------------------------------------------------
+RUN pip3 install --no-cache-dir -e git+https://github.com/ckan/ckanext-dcat.git@v2.4.4#egg=ckanext-dcat \
+    && pip3 install --no-cache-dir -r ${SRC_DIR}/ckanext-dcat/requirements.txt
+COPY patches/ckanext-dcat-patches ${APP_DIR}/patches/ckanext-dcat-patches
+RUN cd ${SRC_DIR}/ckanext-dcat && for f in ${APP_DIR}/patches/ckanext-dcat-patches/*.patch; do \
+        echo "Applying $f"; patch -p1 < "$f"; done
+COPY ckanext-dcatita ${SRC_DIR}/ckanext-dcatita
+RUN pip3 install --no-cache-dir -e ${SRC_DIR}/ckanext-dcatita
 
-# Install ckanext-dcat HVD
-#RUN  pip3 install -e git+https://github.com/ckan/ckanext-dcat.git@56-tmp#egg=ckanext-dcat && \
-COPY patches/ckanext-dcat ${APP_DIR}/src/ckanext-dcat
-RUN     pip3 install -e ${APP_DIR}/src/ckanext-dcat/
-RUN     pip3 install -r ${APP_DIR}/src/ckanext-dcat/requirements.txt
-
-# Install ckanext-dcatapit
-COPY patches/ckanext-dcatapit ${APP_DIR}/src/ckanext-dcatapit
-RUN     pip3 install -e ${APP_DIR}/src/ckanext-dcatapit/
-
-# X-Loader
-RUN pip3 install --no-cache-dir \
-    git+https://github.com/ckan/ckanext-xloader.git@2.2.0#egg=ckanext-xloader \
-    && pip3 install --no-cache-dir \
-    -r https://raw.githubusercontent.com/ckan/ckanext-xloader/2.2.0/requirements.txt
-
-# Install ckanext-multilang
-RUN  pip3 install -e git+https://github.com/geosolutions-it/ckanext-multilang.git@master#egg=ckanext-multilang  && \
-     pip3 install -e ${APP_DIR}/src/ckanext-multilang/
-
-# DCATAPIT theme to group mapping file
-COPY patches/theme_to_group.ini "${APP_DIR}/patches/theme_to_group.ini"
-RUN chmod 666 "${APP_DIR}/patches/theme_to_group.ini"
-
-# OPENAIRE ESTENSIONI
-COPY patches/ckanext-dcat-ap-edp-mqa ${APP_DIR}/src/ckanext-dcat-ap-edp-mqa
-RUN     pip3 install -e ${APP_DIR}/src/ckanext-dcat-ap-edp-mqa
-RUN     pip3 install -r ${APP_DIR}/src/ckanext-dcat-ap-edp-mqa/requirements.txt
-COPY patches/ckanext-oai-pmh-server ${APP_DIR}/src/ckanext-oai-pmh-server
-RUN     pip3 install -e ${APP_DIR}/src/ckanext-oai-pmh-server
-RUN     pip3 install -r ${APP_DIR}/src/ckanext-oai-pmh-server/requirements.txt
-
-# CKAN group to DCATAPIT theme mapping file
-COPY patches/topics.json "${APP_DIR}/patches/topics.json"
-RUN chmod 666 "${APP_DIR}/patches/topics.json"
-
-# DCATAPIT regions vocabulary file
-COPY patches/regions.rdf "${APP_DIR}/patches/regions.rdf"
-RUN chmod 666 "${APP_DIR}/patches/regions.rdf"
-
-# model_dictize.py e base.py: ora patch in patches/ckan/ (02, 03), vedi sotto.
-
-COPY patches/xmlrpc.py /usr/local/lib/python3.10/site-packages/pylons/controllers/xmlrpc.py
-COPY patches/jsonrpc.py /usr/local/lib/python3.10/site-packages/pylons/controllers/jsonrpc.py
-COPY patches/core.py /usr/local/lib/python3.10/site-packages/pylons/controllers/core.py
-COPY patches/supervisord.conf /etc/supervisord.conf
-COPY patches/sprite-resource-icons.png "${APP_DIR}/src/ckan/ckan/public/base/images"
-COPY patches/ckan_logo_col.png "${APP_DIR}/src/ckan/ckan/public/base/images"
-# 10.10.26 Rimosso l'override di ckan/logic/__init__.py (era patches/__init__.py,
-# "patch per user not auth to show in harvesting"). Due ragioni:
-#  1. 2.10.11 modifica quel file (fresh_context accetta **kwargs, serve alla
-#     correzione GHSA-jgwg-vp4m-5xw5 sull'esposizione di metadati privati via
-#     API follow): sovrascriverlo con la copia 2.10.10 annullava la correzione.
-#  2. Delle 4 modifiche che conteneva, 3 erano riscritture cosmetiche di
-#     log.debug e la quarta era
-#       if 'package_show' not in action or 'package_search' not in action:
-#     condizione sempre vera (nessun nome di action contiene entrambe le
-#     stringhe), quindi il raise NotAuthorized scattava comunque: la patch non
-#     aveva alcun effetto.
-# patch per avere il rating dal portale europeo dei dati aperti. Decommentare se si vuole il punteggio
-#COPY patches/read.html "${APP_DIR}/src/ckan/ckan/templates/package/read.html"
-# fix origin con landingpage e non /edit/: ora patch patches/ckan/05 (vedi sotto)
-# 10.10.26 Rimosso l'override di ckan/views/util.py (era patches/util.py):
-# la copia era identica a upstream 2.10.10, zero differenze, e in 2.10.11 quel
-# file riceve la gestione di FlaskRouteBuildError su internal_redirect (400
-# invece di 500 su URL non costruibile).
-
-#FIX per XLOADER per il comando ckan xloader status. Consigliato:
-COPY patches/command.py /usr/local/lib/python3.10/site-packages/ckanext/xloader/command.py
-
-# Min length resource = 5: ora patch patches/ckan/04 (vedi sotto)
-
-# Copy custom initialization scripts
-# CSS predefinito accessibile (WCAG 2.1 AA): impostato come "Custom CSS" da
-# docker-entrypoint.d/05_custom_css.sh se l'admin non ne ha uno proprio
-COPY css.example ${APP_DIR}/css.example
-COPY docker-entrypoint.d/* /docker-entrypoint.d/
-
+# ---------------------------------------------------------------------
+#  ckanext-dcatapit (fork adeguato a CKAN 2.12): form e vocabolari DCAT-AP_IT,
+#  profilo RDF it_dcat_ap. Richiede ckanext-multilang e ckanext-dcatita a runtime.
+# ---------------------------------------------------------------------
+COPY ckanext-dcatapit ${SRC_DIR}/ckanext-dcatapit
+RUN pip3 install --no-cache-dir -e ${SRC_DIR}/ckanext-dcatapit \
+    && pip3 install --no-cache-dir -r ${SRC_DIR}/ckanext-dcatapit/requirements.txt
+# file di mapping usati da dcatapit (temi->gruppi, temi non conformi, regioni, gruppi tematici)
+COPY patches/theme_to_group.ini patches/topics.json patches/regions.rdf \
+     patches/edp-licences-skos.rdf patches/edp-machine-readable-format.rdf patches/application.csv patches/cataloghvd.ttl \
+     ${APP_DIR}/patches/
 COPY patches/groups ${APP_DIR}/patches/groups
+RUN chmod 666 ${APP_DIR}/patches/theme_to_group.ini ${APP_DIR}/patches/topics.json
+# ckanext-multilang (fork geosolutions-it, master 2026-05, portato a SQLAlchemy 2)
+COPY ckanext-multilang ${SRC_DIR}/ckanext-multilang
+RUN pip3 install --no-cache-dir -e ${SRC_DIR}/ckanext-multilang
 
-# Apply any patches needed to CKAN core or any of the built extensions (not the
-# runtime mounted ones)
-# patches/ckan/01_pagination_accessibilita.patch: paginazione accessibile
-# (WCAG 1.3.1, 2.4.4, 4.1.2) — <nav> con etichetta, frecce con testo per i
-# lettori di schermo, aria-current sulla pagina corrente, puntini non link.
-# Le modifiche al core che prima sostituivano interi file (rischio: annullare in
-# silenzio le correzioni di sicurezza delle nuove versioni di CKAN) sono patch:
-#   02 model_dictize: rows=50 nel conteggio dataset di gruppi/organizzazioni
-#   03 base.py: shim `model` / `c` per le estensioni pre-2.10
-#   04 validators: nome risorsa di almeno 5 caratteri (invece di 7)
-#   05 language_selector: campo `redirect_url` invece di `url`
-# Se una nuova versione di CKAN cambia quei file, la patch non si applica e la
-# build si ferma (invece di sovrascrivere il file aggiornato).
-COPY patches ${APP_DIR}/patches
+# ---------------------------------------------------------------------
+#  OAI-PMH server (OpenAIRE/DataCite) e profilo MQA data.europa.eu.
+#  Entrambe facoltative: si attivano/disattivano via CKAN__PLUGINS e
+#  CKANEXT__DCAT__RDF__PROFILES nel .env (vedi .env.example).
+# ---------------------------------------------------------------------
+COPY ckanext-oai-pmh-server ${SRC_DIR}/ckanext-oai-pmh-server
+RUN pip3 install --no-cache-dir -e ${SRC_DIR}/ckanext-oai-pmh-server \
+    && pip3 install --no-cache-dir -r ${SRC_DIR}/ckanext-oai-pmh-server/requirements.txt
+# pyoai (2013) importa pkg_resources, assente con i setuptools recenti: vedi patches/patch_pyoai.py
+COPY patches/patch_pyoai.py ${APP_DIR}/patches/patch_pyoai.py
+RUN python3 ${APP_DIR}/patches/patch_pyoai.py
+COPY ckanext-dcat-ap-edp-mqa ${SRC_DIR}/ckanext-dcat-ap-edp-mqa
+RUN pip3 install --no-cache-dir -e ${SRC_DIR}/ckanext-dcat-ap-edp-mqa \
+    && pip3 install --no-cache-dir -r ${SRC_DIR}/ckanext-dcat-ap-edp-mqa/requirements.txt
 
-RUN for d in $APP_DIR/patches/*; do \
-        if [ -d $d ]; then \
-            for f in `ls $d/*.patch | sort -g`; do \
-                cd $SRC_DIR/`basename "$d"` && echo "$0: Applying patch $f to $SRC_DIR/`basename $d`"; patch -p1 < "$f" || exit 1 ; \
-            done ; \
-        fi ; \
-    done
+# ---------------------------------------------------------------------
+#  Patch a CKAN core (patches/ckan-core-patches/*.patch, generate contro 2.12.0, si applicano senza modifiche a 2.12.1):
+#  01/02 il selettore lingua usava un campo `url` che dentro il form dataset
+#        sovrascriveva l'extra landingpage (dcatapit) -> campo `redirect_url`
+#  03    _json_serial sollevava TypeError("Unhandled Object") senza dire quale
+#        oggetto: 500 opaco su /api/3/action/organization_list?all_fields=true.
+#        Causa: il sentinella `missing` di navl finiva in output (str(missing)
+#        solleva Invalid). Ora e' mappato a None come in MissingNullEncoder;
+#        gli altri tipi ignoti vanno a log con tipo e repr.
+#  04    paginazione accessibile (WCAG 1.3.1, 2.4.4, 4.1.2): contenitore <nav>
+#        con etichetta, frecce precedente/successiva con testo per i lettori
+#        di schermo, aria-current sulla pagina corrente, puntini non piu' link.
+# ---------------------------------------------------------------------
+COPY patches/ckan-core-patches ${APP_DIR}/patches/ckan-core-patches
+RUN cd ${SRC_DIR}/ckan && for f in ${APP_DIR}/patches/ckan-core-patches/*.patch; do \
+        echo "Applying $f"; patch -p1 < "$f"; done
+COPY patches/ckan_logo_col.png patches/sprite-resource-icons.png ${SRC_DIR}/ckan/ckan/public/base/images/
 
+# Script di inizializzazione (eseguiti da start_ckan.sh a ogni avvio)
+# CSS predefinito accessibile (WCAG 2.1 AA): impostato come "Custom CSS" da
+# docker-entrypoint.d/04_custom_css.sh se l'admin non ne ha uno proprio
+COPY css.example ${APP_DIR}/css.example
+COPY docker-entrypoint.d/*.sh /docker-entrypoint.d/
+RUN chmod 755 /docker-entrypoint.d/*.sh
 
 # Script manuale per il setup iniziale dei gruppi tematici (vedi README)
 COPY setup_groups.sh ${APP_DIR}/setup_groups.sh
 RUN chmod +x ${APP_DIR}/setup_groups.sh
 
-# Utilita' di base e aggiornamenti di sicurezza Debian (un solo layer, non interattivo).
-# - apt-get upgrade: correzioni non ancora presenti nell'immagine base
-#   (perl, expat, pcre2, gnutls, libpq, python3.11 di sistema...)
-# - via gli header del kernel Linux lasciati dalla base (linux-headers, kbuild,
-#   compiler): servono solo a compilare moduli, nel container il kernel e' quello
-#   dell'host. Portavano oltre 1600 segnalazioni (CVE del kernel) senza effetto reale.
-#   linux-libc-dev resta: e' richiesto da libc6-dev.
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends nano curl \
-    && KHDR="$(dpkg-query -W -f '${binary:Package}\n' 'linux-headers-*' 'linux-kbuild-*' 'linux-compiler-gcc-*' 2>/dev/null || true)" \
-    && if [ -n "$KHDR" ]; then apt-get purge -y $KHDR; fi \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN pip3 install setuptools==80
-# Aggiornamenti di sicurezza delle librerie Python fissate da CKAN 2.10.11
-# (versioni minime che correggono CVE note, segnalate da Trivy/Docker Scout).
-# urllib3 2.x: compatibile con requests 2.32 di CKAN 2.10 su Python 3.10.
+# Aggiornamenti di sicurezza delle librerie Python fissate da CKAN 2.12.1 e dalle
+# estensioni (versioni minime che correggono CVE note, segnalate da Trivy/Docker Scout).
+# certifi aggiornato serve anche all'harvest verso host con catena Sectigo R46 ecc.
+# setuptools resta sotto la 81: i namespace ckanext usano ancora pkg_resources.
 RUN pip3 install --no-cache-dir -U \
         "certifi>=2026.10.19" \
         "PyJWT>=2.14.0,<3" \
         "urllib3>=2.8.0,<3" \
-        "sqlparse>=0.5.5,<0.6" \
+        "msgpack>=1.2.1,<2" \
+        "setuptools>=78.1.1,<81" \
     && (pip3 check || true)
 
 # Entrypoint: genera e conserva nel volume i segreti se nel .env mancano
 # (o sono CHANGE_ME). Con segreti reali nel .env non fa nulla. Vedi lo script.
 COPY setup/ckan-ita-entrypoint.sh ${APP_DIR}/ckan-ita-entrypoint.sh
-RUN chmod 755 ${APP_DIR}/ckan-ita-entrypoint.sh
+COPY setup/ckan-ita-settings.sh ${APP_DIR}/ckan-ita-settings.sh
+RUN chmod 755 ${APP_DIR}/ckan-ita-entrypoint.sh ${APP_DIR}/ckan-ita-settings.sh
+
+# Permessi: tutto cio' che e' stato aggiunto deve essere leggibile da `ckan`
+RUN chown -R ckan:ckan-sys ${SRC_DIR} ${APP_DIR}/patches ${APP_DIR}/setup_groups.sh
+
+USER ckan
+
 # Impostare ENTRYPOINT azzera il CMD ereditato: va ridichiarato.
 ENTRYPOINT ["/srv/app/ckan-ita-entrypoint.sh"]
 CMD ["/srv/app/start_ckan.sh"]

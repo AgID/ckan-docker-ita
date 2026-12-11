@@ -1,0 +1,49 @@
+{% ckan_extends %}
+
+{# ckan-docker-ita: badge con il punteggio MQA di data.europa.eu (era una copia intera
+   di package/read.html nel 2.10). Attivo solo con ckanext.dcatita.mqa_badge = true. #}
+{# ckan-docker-ita: etichetta DGA accanto al titolo del dataset #}
+{% block page_heading %}
+  {{ super() }}
+  {% snippet "snippets/dcatita_dga_badge.html", pkg=pkg %}
+{% endblock %}
+
+{% block package_notes %}
+  {{ super() }}
+  {% if h.dcatita_mqa_badge_enabled() %}
+
+    {# Punteggio MQA v2 di data.europa.eu (datasetFinal = "Agregated rating"),
+       calcolato lato server in edp_mqa.py: l'API MQA rifiuta le chiamate dal browser #}
+    {% set mqa = h.dcatita_edp_mqa(pkg) %}
+    <div id="quality_meas_container" style="margin:1em 0; padding:0.5em; border:1px solid #ccc; background:#f9f9f9;">
+      <strong>
+        <a id="quality_meas_link"
+           href="{{ mqa.link }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           style="text-decoration:none; color:#0066cc;">
+          Punteggio qualità dal portale europeo <span title="Vai alla pagina qualità del dataset su data.europa.eu">ℹ️</span>
+        </a>:
+      </strong>
+      <span class="qm-value">
+        {% if mqa.status == 'ok' %}
+          <span style="color:{{ mqa.color }}; font-weight:bold;">{{ mqa.score_fmt }} ({{ mqa.label }})</span>
+        {% elif mqa.status == 'pending' %}
+          In attesa di rivalutazione con la nuova metodologia
+        {% elif mqa.status == 'error' %}
+          Servizio data.europa.eu non raggiungibile
+        {% else %}
+          Non disponibile o identificativo non allineato
+        {% endif %}
+      </span>
+      <span style="margin-left:8px;">
+        <a href="https://data.europa.eu/mqa/methodology?locale=it"
+           target="_blank"
+           rel="noopener noreferrer"
+           style="text-decoration:none;">
+          metodologia
+        </a>
+      </span>
+    </div>
+  {% endif %}
+{% endblock %}

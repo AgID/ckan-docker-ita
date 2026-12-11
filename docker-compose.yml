@@ -1,4 +1,6 @@
-# CKAN Docker per l'Italia — stack demo (CKAN 2.10.9 + Postgres16 + Solr9 + Redis + NGINX)
+# CKAN Docker per l'Italia — stack (CKAN 2.12 + Postgres16 + Solr9 + Redis + NGINX)
+# I worker in background (jobs/xloader, harvest) girano nel servizio `ckan-worker`
+# con la stessa immagine di `ckan`: l'immagine base 2.12 non include supervisord.
 # Compose v2: la chiave "version" non e' piu' necessaria.
 
 volumes:
@@ -6,9 +8,18 @@ volumes:
   pg_data:
   solr_data:
 
+# Rotazione dei log dei container (json-file): 20 MB x 3 file per servizio.
+# Si applica alla (ri)creazione dei container: `docker compose up -d`.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "3"
+
 services:
 
   nginx:
+    logging: *default-logging
     container_name: ${NGINX_CONTAINER_NAME}
     build:
       context: nginx/
@@ -25,7 +36,9 @@ services:
       - "0.0.0.0:${NGINX_SSLPORT_HOST}:${NGINX_SSLPORT}"
 
   ckan:
+    logging: *default-logging
     container_name: ${CKAN_CONTAINER_NAME}
+    image: ${CKAN_CONTAINER_NAME}-image
     build:
       context: ckan/
       dockerfile: Dockerfile
@@ -55,7 +68,7 @@ services:
       - ckan_storage:/var/lib/ckan
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:5000"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:5000/api/3/action/status_show"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -63,7 +76,57 @@ services:
       # non marcare unhealthy prima di 5 minuti.
       start_period: 300s
 
+  ckan-worker:
+    logging: *default-logging
+    container_name: ${WORKER_CONTAINER_NAME}
+    image: ${CKAN_CONTAINER_NAME}-image
+    networks:
+      - ckannet
+      - dbnet
+      - solrnet
+      - redisnet
+    env_file:
+      - .env
+    depends_on:
+      ckan:
+        condition: service_healthy
+    volumes:
+      - ckan_storage:/var/lib/ckan
+    restart: unless-stopped
+    # Job worker (xloader, scheduler).
+    command: ["ckan", "-c", "/srv/app/ckan.ini", "jobs", "worker"]
+
+  # Consumer harvest: sostituiscono i [program:*] del vecchio supervisord.conf.
+  ckan-gather:
+    logging: *default-logging
+    container_name: ${WORKER_CONTAINER_NAME}-gather
+    image: ${CKAN_CONTAINER_NAME}-image
+    networks: [ckannet, dbnet, solrnet, redisnet]
+    env_file: [.env]
+    depends_on:
+      ckan:
+        condition: service_healthy
+    volumes:
+      - ckan_storage:/var/lib/ckan
+    restart: unless-stopped
+    command: ["ckan", "-c", "/srv/app/ckan.ini", "harvester", "gather-consumer"]
+
+  ckan-fetch:
+    logging: *default-logging
+    container_name: ${WORKER_CONTAINER_NAME}-fetch
+    image: ${CKAN_CONTAINER_NAME}-image
+    networks: [ckannet, dbnet, solrnet, redisnet]
+    env_file: [.env]
+    depends_on:
+      ckan:
+        condition: service_healthy
+    volumes:
+      - ckan_storage:/var/lib/ckan
+    restart: unless-stopped
+    command: ["ckan", "-c", "/srv/app/ckan.ini", "harvester", "fetch-consumer"]
+
   db:
+    logging: *default-logging
     container_name: ${POSTGRESQL_CONTAINER_NAME}
     build:
       context: postgresql/
@@ -89,6 +152,7 @@ services:
       retries: 5
 
   solr:
+    logging: *default-logging
     container_name: ${SOLR_CONTAINER_NAME}
     networks:
       - solrnet
@@ -105,6 +169,7 @@ services:
       retries: 5
 
   redis:
+    logging: *default-logging
     container_name: ${REDIS_CONTAINER_NAME}
     image: redis:${REDIS_VERSION}
     networks:

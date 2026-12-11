@@ -1,0 +1,49 @@
+version: 1
+groups:
+  - annotation: ckanext-dcatita
+    options:
+      - key: ckanext.dcatita.subcatalogs_file
+        default: ""
+        description: Percorso di un subcatalogs.json alternativo (default quello dell'estensione)
+      - key: ckanext.dcatita.accessibility_statement_url
+        default: ""
+        description: >
+          URL della dichiarazione di accessibilita' (per le PA: quella pubblicata
+          su form.agid.gov.it). Se valorizzato, il footer mostra il link
+          "Dichiarazione di accessibilita'". Vuoto = nessun link.
+      - key: ckanext.dcatita.footer_rebuilt_by
+        default: ""
+        description: >
+          Nome mostrato nel footer dopo "rebuilt by" (chi ha ricostruito lo
+          stack). Vuoto = AgID.
+      - key: ckanext.dcatita.harvest_verify_ssl
+        type: bool
+        default: false
+        description: Verifica dei certificati TLS negli harvest RDF
+      - key: ckanext.dcatita.default_applicable_legislation
+        type: bool
+        default: true
+        description: Imposta l'ELI del regolamento HVD in creazione se assente e il dataset ha hvd_category
+      - key: ckanext.dcatita.mqa_badge
+        type: bool
+        default: false
+        description: Mostra nella pagina dataset il punteggio MQA v2 (datasetFinal, scala 0-7,5) letto lato server da data.europa.eu, con cache Redis
+      - key: ckanext.dcatita.provenance_template
+        default: ""
+        description: >
+          Testo di dct:provenance per i dataset harvestati (indicatore MQA "Origine").
+          Segnaposto disponibili: {holder_name}, {source_catalog_title},
+          {source_catalog_homepage}, {site_title}. Vuoto = testo predefinito italiano.
+      - key: ckanext.dcatita.relation_url
+        default: ""
+        description: >
+          Modello dell'URL di dct:relation di ripiego (ricerca dei dataset dello stesso
+          titolare). Segnaposto: {site_url}, {holder} (codificato per URL), {qholder}
+          (tra virgolette, codificato). Vuoto = {site_url}/dataset/?holder_name={holder}.
+          dati.gov.it: https://www.dati.gov.it/view-dataset?holder_name={qholder}
+      - key: ckanext.dcatita.edp_catalog
+        default: dati-gov-it
+        description: >
+          Id del catalogo di data.europa.eu che corrisponde a questo portale. Lo stesso
+          dct:identifier puo' arrivare a EDP da piu' cataloghi (es. dati.gov.it e RNDT):
+          serve a mostrare il punteggio MQA della copia giusta, non di un'altra.
