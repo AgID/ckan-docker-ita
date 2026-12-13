@@ -1,6 +1,7 @@
 #!/bin/bash
 # Manutenzione periodica dello stack (da cron sull'host). Uso:
-#   scripts/maintenance.sh harvest-run     ogni 15 min: avvia i job harvest la cui frequenza e' scaduta e chiude quelli finiti
+#   scripts/maintenance.sh harvest-run     ogni 15 min (controllo leggero, non un harvest): avvia solo i job delle
+#                                          sorgenti con frequenza scaduta e chiude quelli finiti; se non c'e' nulla termina subito
 #   scripts/maintenance.sh harvest-all     crea un job per TUTTE le sorgenti attive (ignora la frequenza) e lo avvia
 #   scripts/maintenance.sh daily           ogni notte: log harvest, job in limbo, log xloader, immagini dangling
 #   scripts/maintenance.sh weekly          ogni domenica: build cache Docker, container fermi

@@ -207,7 +207,7 @@ crontab consigliato per root (adattare il percorso):
 
 | quando | comando | cosa fa |
 |---|---|---|
-| ogni 15 min | `harvest-run` | `ckan harvester run`: avvia i job delle sorgenti la cui frequenza (`DAILY`, `WEEKLY`…) è scaduta **e chiude quelli finiti** (senza, restano "Running"). Con sorgenti `MANUAL` non crea job. |
+| ogni 15 min | `harvest-run` | `ckan harvester run`: **controllo leggero, non un harvest ogni 15 minuti**. Avvia solo i job delle sorgenti la cui frequenza (`DAILY`, `WEEKLY`…) è scaduta e **chiude i job finiti** (senza, restano "Running" e la sorgente non riparte); se non c'è nulla da fare termina subito. Con sorgenti `MANUAL` non crea job. Cadenza consigliata dalla documentazione di ckanext-harvest; allungarla ritarda solo la chiusura dei job e l'avvio delle sorgenti scadute. |
 | ogni notte | `harvest-all` | `ckan harvester job-all` + `run`: harvest di **tutte** le sorgenti attive, indipendentemente dalla frequenza |
 | ogni notte | `daily` | `abort-failed-jobs` (job harvest in limbo), `clean-harvest-log`, `xloader-cleanup`, pulizia log/job xloader >30 gg, `docker image prune` |
 | domenica | `weekly` | build cache Docker >7 gg, container fermi, riepilogo `docker system df` |
