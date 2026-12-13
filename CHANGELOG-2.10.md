@@ -104,7 +104,7 @@
 - **Segreti**: `.env.example` non contiene piu' `CHANGE_ME`. Con le righe commentate, `beaker.session.secret` e i segreti JWT vengono generati al primo avvio e conservati nel volume `ckan_storage` (nuovo entrypoint `ckan/setup/ckan-ita-entrypoint.sh`). **Istanze esistenti con `CHANGE_ME` nel `.env`**: chiunque conosca il valore puo' fabbricare cookie di sessione validi. Sostituire i valori con segreti casuali (o commentare le righe); dopo il riavvio gli utenti rifanno il login e i token API vanno rigenerati.
 
 ## `2026-10-23` — attribuzione del footer configurabile
-- Il testo «rebuilt by …» del footer si imposta con `CKANEXT__DCATAPIT__FOOTER_REBUILT_BY`; vuoto (default) = `AgID`. Prima era fisso «rebuilt by Piersoft for AgID».
+- Il testo «rebuilt by …» del footer si imposta con `CKANEXT__DCATAPIT__FOOTER_REBUILT_BY`; vuoto (default) = `AgID`. Prima era fisso.
 
 ## `2026-10-23` — CSS accessibile predefinito
 - Il tema accessibile (WCAG 2.1 AA) è ora predefinito: `css.example` si sposta in `ckan/css.example`, viene copiato nell'immagine e all'avvio lo script `docker-entrypoint.d/05_custom_css.sh` lo imposta come «Custom CSS» (chiave `ckan.site_custom_css`) se l'admin non ne ha uno proprio. Alle versioni successive viene aggiornato finché l'admin non lo modifica; un CSS modificato dall'admin non viene mai sovrascritto.

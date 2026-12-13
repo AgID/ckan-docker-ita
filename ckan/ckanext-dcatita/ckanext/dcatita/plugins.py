@@ -9,6 +9,7 @@ Plugin CKAN di ckanext-dcatita.
 
 Opzioni ckan.ini (tutte facoltative):
   ckanext.dcatita.subcatalogs_file        = /path/subcatalogs.json
+  ckanext.dcatita.subcatalogs_extra_file  = /path/voci-locali.json  (voci aggiunte in testa)
   ckanext.dcatita.harvest_verify_ssl      = false   (default: false, come lo stack 2.10)
   ckanext.dcatita.default_applicable_legislation = true  (imposta l'ELI HVD in creazione se assente e il dataset ha hvd_category)
 """
@@ -38,7 +39,8 @@ _SCHEMA_KEYS_TO_DROP = ("access_rights", "applicable_legislation",
 
 
 def _cfg():
-    return rules.load_config(tk.config.get("ckanext.dcatita.subcatalogs_file"))
+    return rules.load_config(tk.config.get("ckanext.dcatita.subcatalogs_file"),
+                             tk.config.get("ckanext.dcatita.subcatalogs_extra_file"))
 
 
 # cache owner_org -> (site dell'organizzazione o "", istante di lettura).

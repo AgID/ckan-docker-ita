@@ -88,15 +88,39 @@ _CONFIG = None
 # ---------------------------------------------------------------------------
 # Caricamento configurazione
 # ---------------------------------------------------------------------------
-def load_config(path=None):
-    """Carica (una volta) subcatalogs.json. `path` puo' venire da ckan.ini."""
+def load_config(path=None, extra_path=None):
+    """Carica (una volta) subcatalogs.json. `path` puo' venire da ckan.ini.
+
+    `extra_path` (ckanext.dcatita.subcatalogs_extra_file): file locale
+    dell'istanza con altre voci "subcatalogs", messe PRIMA di quelle del file
+    principale (vince la prima che matcha). Serve per le mappe di cataloghi
+    propri dell'istanza senza modificare il file distribuito con l'estensione.
+    """
     global _CONFIG
     if _CONFIG is not None:
         return _CONFIG
+    if not path or not extra_path:
+        # chiamata senza argomenti (es. dalle funzioni di questo modulo):
+        # si leggono comunque le opzioni di ckan.ini, se disponibili
+        try:
+            from ckan.plugins import toolkit as _tk
+            path = path or _tk.config.get("ckanext.dcatita.subcatalogs_file")
+            extra_path = extra_path or _tk.config.get("ckanext.dcatita.subcatalogs_extra_file")
+        except Exception:
+            pass
     if not path:
         path = os.path.join(os.path.dirname(__file__), "subcatalogs.json")
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
+    if extra_path:
+        try:
+            with open(extra_path, encoding="utf-8") as f:
+                extra = json.load(f)
+            voci = extra.get("subcatalogs", []) if isinstance(extra, dict) else extra
+            data["subcatalogs"] = list(voci) + list(data.get("subcatalogs", []))
+            log.info("dcatita: aggiunte %d voci da %s", len(voci), extra_path)
+        except Exception as e:
+            log.error("dcatita: impossibile leggere %s: %r", extra_path, e)
     # rimuovo le chiavi di documentazione
     for k in ("publisher_type_by_ipa_prefix", "license_map", "license_map_graph", "mimetype_by_format"):
         data.setdefault(k, {}).pop("_doc", None)

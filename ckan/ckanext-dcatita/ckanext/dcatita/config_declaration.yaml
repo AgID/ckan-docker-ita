@@ -5,6 +5,13 @@ groups:
       - key: ckanext.dcatita.subcatalogs_file
         default: ""
         description: Percorso di un subcatalogs.json alternativo (default quello dell'estensione)
+      - key: ckanext.dcatita.subcatalogs_extra_file
+        default: ""
+        description: >
+          File JSON locale dell'istanza con altre voci "subcatalogs" (oggetto con
+          chiave "subcatalogs" oppure lista di voci), messe prima di quelle del
+          file principale. Serve per i cataloghi propri dell'istanza senza
+          modificare subcatalogs.json.
       - key: ckanext.dcatita.accessibility_statement_url
         default: ""
         description: >

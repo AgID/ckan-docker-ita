@@ -78,7 +78,7 @@ UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
 SH = "http://www.w3.org/ns/shacl#"
 # Shape italiane: cartella locale, altrimenti questo URL (va aggiornato in un fork).
 SHAPES_IT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shapes")
-SHAPES_IT_BASE = "https://raw.githubusercontent.com/piersoft/ckan-docker-ita/main/tools/shapes/"
+SHAPES_IT_BASE = "https://raw.githubusercontent.com/AgID/ckan-docker-ita/main/tools/shapes/"
 PROFILES_IT = ("dcatapit", "vocabolari", "hvd")
 PROFILES_EXTRA = ("agid",)
 AGID_PREFIX_MSG = ("Il prefisso dell'identificativo del dataset non coincide con il codice IPA "

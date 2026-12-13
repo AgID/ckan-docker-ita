@@ -1,5 +1,11 @@
 # Changelog
 
+## `2026-12-13` — repository senza riferimenti a istanze e servizi personali
+- Tolti dal repository i file per le immagini pronte su Docker Hub (`docker-compose.hub.yml`, `.env.hub.example`, `README-dockerhub.md`, `scripts/build-push.sh`) e la relativa sezione del README: lo stack si costruisce dai sorgenti con `docker compose build`.
+- `ckanext-dcatita`: nuova opzione `ckanext.dcatita.subcatalogs_extra_file` (variabile `CKANEXT__DCATITA__SUBCATALOGS_EXTRA_FILE`): file JSON locale dell'istanza con voci di subcatalog aggiuntive, messe in testa a quelle di `subcatalogs.json`. Serve per mappare i cataloghi propri dell'istanza senza modificare il file distribuito; tolta da `subcatalogs.json` la voce di un catalogo dimostrativo.
+- Tolti il file di esempio `ckan/patches/cataloghvd.ttl` (copiato nell'immagine ma non usato) e l'attribuzione fissa nel footer del template di `ckanext-dcatapit` (il footer effettivo e' quello di `ckanext-dcatita`, configurabile con `CKANEXT__DCATITA__FOOTER_REBUILT_BY`).
+- Indirizzi degli shape in `tools/validate_edp_shacl.py` e riferimenti nel CHANGELOG puntati al repository `AgID/ckan-docker-ita` o resi generici.
+
 ## `2026-12-11` — preparazione al passaggio del repository principale alla 2.12
 - Il repository principale `ckan-docker-ita` passa a CKAN 2.12. La versione con CKAN 2.10 resta nella storia del repository al commit `a3b44f1` (`git checkout a3b44f1`); il suo changelog e' in `CHANGELOG-2.10.md`. Per aggiornare un'installazione esistente: `MIGRAZIONE-2.10-2.12.md`.
 - Protezione contro la migrazione involontaria: all'avvio del servizio web l'entrypoint controlla il database e, se trova la tabella `package_extra` (database CKAN 2.10/2.11, la 2.12 la rimuove), si ferma con un messaggio invece di lasciare che `ckan db upgrade` migri lo schema in modo non reversibile. Si procede solo con `CKAN_MIGRATE_FROM_210=true` nel `.env`, dopo il backup. Database vuoti o gia' 2.12: nessun effetto. I worker dipendono dal servizio web sano, quindi non partono neppure loro.
@@ -81,7 +87,7 @@
 - `scripts/build-push.sh`: con il push la build e' senza cache e con `--pull`, cosi' ogni versione pubblicata prende gli ultimi aggiornamenti; con `--no-push` resta la cache.
 
 ## `2026-10-23` — attribuzione del footer configurabile
-- Il testo «rebuilt by …» del footer si imposta con `CKANEXT__DCATITA__FOOTER_REBUILT_BY`; vuoto (default) = `AgID`. Prima era fisso «rebuilt by Piersoft».
+- Il testo «rebuilt by …» del footer si imposta con `CKANEXT__DCATITA__FOOTER_REBUILT_BY`; vuoto (default) = `AgID`. Prima era fisso.
 
 ## `2026-10-23` — CSS accessibile predefinito
 - Il tema accessibile (WCAG 2.1 AA) è ora predefinito: `css.example` si sposta in `ckan/css.example`, viene copiato nell'immagine e all'avvio lo script `docker-entrypoint.d/04_custom_css.sh` lo imposta come «Custom CSS» (chiave `ckan.site_custom_css`) se l'admin non ne ha uno proprio. Alle versioni successive viene aggiornato finché l'admin non lo modifica; un CSS modificato dall'admin non viene mai sovrascritto.
@@ -98,7 +104,7 @@
 - **`css.example`**: revisione completa (focus visibile nell'header, contrasto del menu, link del footer sottolineati, campi dei form piu' grandi, pulizia delle regole duplicate); tolto il titolo d'esempio dell'ente aggiunto via CSS.
 
 ## `2026-10-22` — immagini pronte su Docker Hub
-- Quattro immagini da pubblicare su Docker Hub: `piersoft/ckan` (anche per i worker), `piersoft/ckan-solr` (schema DCAT-AP_IT incluso), `piersoft/ckan-db` (creazione database CKAN e DataStore), `piersoft/ckan-nginx`. Tag `2.12-dcatapit-X.Y.Z`, `2.12` e `latest`.
+- Quattro immagini da pubblicare su Docker Hub: `ckan` (anche per i worker), `ckan-solr` (schema DCAT-AP_IT incluso), `ckan-db` (creazione database CKAN e DataStore), `ckan-nginx`. Tag `2.12-dcatapit-X.Y.Z`, `2.12` e `latest`.
 - Nuovo `docker-compose.hub.yml`: avvio senza build e senza clonare il repository, solo con il compose e il `.env` (`.env.hub.example`, con porte 8080/8443 e nomi senza suffisso). Versione delle immagini in `CKAN_ITA_TAG`.
 - Nuovo `scripts/build-push.sh <versione>`: build (linux/amd64) e push delle quattro immagini con le label OCI. Da lanciare dopo `docker login`.
 - Nuovo `README-dockerhub.md`: descrizione per la pagina Docker Hub.
@@ -252,7 +258,7 @@
 ## `2026-10-03` — MQA: punteggio della copia giusta su data.europa.eu
 - `edp_mqa` sceglieva fra le copie EDP dello stesso `dct:identifier` quella con `quality_meas.scoring` piu' alto: per i dataset presenti anche nell'RNDT finiva per mostrare il voto del record RNDT. Ora risolve la copia che appartiene al catalogo del portale (`ckanext.dcatita.edp_catalog`, default `dati-gov-it`), interrogando `/datasets/<id>` anche per le varianti `~~N` che la ricerca testuale non restituisce. Prefisso di cache portato a `v3`.
 - Il controllo delle varianti fa piu' chiamate in sequenza: un singolo read timeout non fa piu' scattare il circuit breaker (si prova la variante successiva, l'errore si propaga solo se nessuna chiamata riesce) e il timeout di lettura passa da 5 a 8 secondi.
-- Allineamento della stessa correzione fatta sullo stack 2.10 (`piersoft/ckan-docker-ita`, commit `d7ea2a1`).
+- Allineamento della stessa correzione fatta sullo stack 2.10 (commit `d7ea2a1`).
 
 ## `2026-09-28` — dct:provenance sui dataset harvestati
 - `dcatita_harvest` compila `provenance` quando manca, con i soli dati certi del dataset (ente titolare, catalogo d'origine, URL della harvest source); se non bastano, il campo resta vuoto. Copre l'indicatore MQA "Origine" (Riutilizzabilita', 0,25). Testo configurabile con `ckanext.dcatita.provenance_template`.
@@ -301,7 +307,7 @@
 - Reindex Solr di 10.437 dataset senza errori (~1,6 dataset/s con dcatapit + multilang).
 - Confronto `dataset.ttl` 2.10 vs 2.12: stesse URI, identificatori, landingPage e cardinalita' dei predicati. Differenze volute: date solo-giorno come `xsd:date`, `dcat:byteSize` come `xsd:nonNegativeInteger` (DCAT-AP 3), landingPage tipizzata `foaf:Document`, downloadURL `rdfs:Resource`, nessun nodo `vcard:Organization` orfano.
 - Fix emersi sul catalogo reale: `before_dataset_index` senza `theme`, `organization_show` mancante in `package_search`, `Group._extras` in multilang `group_list`, byteSize decimal che rompeva il profilo DCAT-AP 3 sulle pagine del catalogo, `UnknownIPR` ridondante sulle licenze, nodo distribuzione sdoppiato (`resource_uri()` ora riscritto per tutti i profili via cache dataset→subcatalog), `//` nella landingPage di dcatapit.
-- Produzione: `docker-compose.prod.yml` + `nginx/prod/default.conf` (Let's Encrypt dell'host, redirect 80→443). Switch di ckan.piersoftckan.biz dal 2.10 al 2.12 con il vecchio stack fermato ma intatto (rollback = `docker compose start`).
+- Produzione: `docker-compose.prod.yml` + `nginx/prod/default.conf` (Let's Encrypt dell'host, redirect 80→443). Switch dell'istanza di collaudo dal 2.10 al 2.12 con il vecchio stack fermato ma intatto (rollback = `docker compose start`).
 - Tempi di `catalog.ttl`: ~20-27 s/pagina contro ~18 s del 2.10 (ereditati: `organization_show` per dataset in dcatapit e log DEBUG multilang) — ottimizzazione in una fase successiva.
 - Dichiarate le opzioni di configurazione di dcatapit e dcatita (`config_declaration.yaml`): niente piu' warning "Option ... is not declared".
 
@@ -351,10 +357,10 @@ Pulizia e robustezza del setup Docker (versione demo):
 
 
 ## `2026-03-15`
-E' stato inserito il file bash [04_patch_uwsgi.sh](https://github.com/piersoft/ckan-docker/blob/master/ckan/docker-entrypoint.d/04_patch_uwsgi.sh) che estende lo star_ckan.sh con  gli EXTRAS di uSWGI. Nel file .env è stato inserito EXTRA_UWSGI_OPTS=--http-timeout 600 --socket-timeout 600 --ignore-sigpipe --ignore-write-errors --disable-write-exception che estende il time out del CKAN nella creazione dei catalog.rdf/ttl, da 60 secondi a 600 per i cataloghi molto grossi o CKAN sottodimensionati
+E' stato inserito il file bash `04_patch_uwsgi.sh` che estende lo star_ckan.sh con  gli EXTRAS di uSWGI. Nel file .env è stato inserito EXTRA_UWSGI_OPTS=--http-timeout 600 --socket-timeout 600 --ignore-sigpipe --ignore-write-errors --disable-write-exception che estende il time out del CKAN nella creazione dei catalog.rdf/ttl, da 60 secondi a 600 per i cataloghi molto grossi o CKAN sottodimensionati
 
 ## `2026-02-19`
-Estensione patchata per OAI-PMH per l'interfacciamento con OPENAIRE. Configurare lo script /docker-entrypoint.d/01_setup_xloader.sh con l'url del proprio server al posto di piersoftckan.biz. Esempio https://www.piersoftckan.biz/oai?verb=ListMetadataFormats oppure https://www.piersoftckan.biz/oai?verb=Identify o. Per elenco totale da una data --> https://www.piersoftckan.biz/oai?verb=ListRecords&metadataPrefix=oai_datacite&from=2026-01-01.
+Estensione patchata per OAI-PMH per l'interfacciamento con OPENAIRE. Configurare lo script /docker-entrypoint.d/01_setup_xloader.sh con l'url del proprio server. Esempio https://<dominio-del-portale>/oai?verb=ListMetadataFormats oppure https://<dominio-del-portale>/oai?verb=Identify o. Per elenco totale da una data --> https://<dominio-del-portale>/oai?verb=ListRecords&metadataPrefix=oai_datacite&from=2026-01-01.
 ## SE NON  SERVE OpenAIRE cancellare dcat_ap_edp_mqa in 01_setup_xloader.sh in ckanext.dcat.rdf.profiles e nel file .env nella sezione plugin
 
 ## `2026-02-13`
@@ -387,10 +393,10 @@ test per Postgres16 nativamente supportato. Modificati i files Docker e .yml. Be
 Versione beta, stabile
 
 ~~## `2025-04-09`~~
-OBSOLETA: ~~nel file [__euro_dcat_ap.py__](https://github.com/piersoft/ckan-docker/blob/master/ckan/patches/ckanext-dcat/ckanext/dcat/profiles/euro_dcat_ap.py) è inserita una patch delicata. l'accessURL viene sostituito con la landingpage della risorsa sul CKAN e il downloadURL viene popolato con il valore di download della risorsa (ex accessURL). Sostituire il path del dominio con il proprio portale CKAN:~~
+OBSOLETA: ~~nel file __euro_dcat_ap.py__ è inserita una patch delicata. l'accessURL viene sostituito con la landingpage della risorsa sul CKAN e il downloadURL viene popolato con il valore di download della risorsa (ex accessURL). Sostituire il path del dominio con il proprio portale CKAN:~~
 
 	    if dataset_dict.get('id'):
-               resource_dict['access_url']='https://www.piersoftckan.biz/dataset/'+dataset_dict['id']+'/resource/'+resource_dict['id']
+               resource_dict['access_url']='https://<dominio-del-portale>/dataset/'+dataset_dict['id']+'/resource/'+resource_dict['id']
 
 ~~Se NON si vuole tale trasformazione, commentare le due righe di codice precedenti. il downloadURL, in tal caso, verrà impostato identico all'accessURL~~
 
@@ -398,7 +404,7 @@ OBSOLETA: ~~nel file [__euro_dcat_ap.py__](https://github.com/piersoft/ckan-dock
 Il codice è al 99,999% pronto per una installazione stand alone. le patch che ogni tanto aggiorno sono per harvesting di cataloghi remoti. Se non è il vostro caso, credo che si possa considerare stabile.
 
 ## `2024-06-27`
-La mappatura automatica dei GRUPPI durante gli harvesting, è settata manualmente nel file [mapping.py](https://github.com/piersoft/ckan-docker/blob/master/ckan/patches/ckanext-dcatapit/ckanext/dcatapit/mapping.py) (estensione DCATAPIT) e non in nella variabile ckanext.dcatapit.theme_group_mapping.file in ckan.ini. Punta a /srv/app/patches/theme_to_group.ini . Questo file viene copiato automaticamente in quella posizione, non bisogna fare nulla nella compilazione da Docker proposta. Se si fanno configurazioni differenti, va modificato il path.
+La mappatura automatica dei GRUPPI durante gli harvesting, è settata manualmente nel file `mapping.py` (estensione DCATAPIT) e non in nella variabile ckanext.dcatapit.theme_group_mapping.file in ckan.ini. Punta a /srv/app/patches/theme_to_group.ini . Questo file viene copiato automaticamente in quella posizione, non bisogna fare nulla nella compilazione da Docker proposta. Se si fanno configurazioni differenti, va modificato il path.
 
 ## `2024-06-20`
 RISOLTO HARVESTING SIA IN RDF/TTL CHE CON DCAT JSON. ESEGUIRE 2 VOLTE L'HARVESTING PER ATTIVARE PATCH SUCCESSIVE SU FORMATI,ACCESS_RIGHTS ect

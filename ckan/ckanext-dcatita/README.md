@@ -97,7 +97,7 @@ la porta a tutti i dataset. Per quelli inseriti direttamente sul portale:
 L'import di `IDCATURIGenerator` (introdotta in ckanext-dcat 2.4) e' condizionale, quindi
 l'estensione resta importabile anche con dcat 1.x (senza il plugin `dcatita_uri`).
 
-Nota: sullo stack 2.10 (`piersoft/ckan-docker-ita`) le estensioni sono **vendorizzate in
+Nota: sullo stack 2.10 (commit `a3b44f1` di `ckan-docker-ita`) le estensioni sono **vendorizzate in
 `patches/`** e copiate nell'immagine, non installate da qui: li' la stessa regola di
 `dct:provenance` vive in-place a fine `parse_dataset` del profilo `it_dcat_ap`
 (`patches/ckanext-dcatapit/.../dcat/profiles.py`, patch 28.09.26) e, dalla patch

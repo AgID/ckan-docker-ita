@@ -237,13 +237,6 @@
     },
     {
       "match": [
-        "piersoft"
-      ],
-      "base_uri": "https://www.piersoft.it/",
-      "dataset_only": true
-    },
-    {
-      "match": [
         "c_e506"
       ],
       "base_uri": "http://dati.comune.lecce.it/",
