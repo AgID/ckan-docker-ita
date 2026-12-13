@@ -1,5 +1,9 @@
 # Changelog
 
+## `2026-12-13` — immagine PostgreSQL: versione fissa 16.16
+- `postgresql/Dockerfile`: l'immagine di base passa dal tag mobile `postgres:16-alpine` a `postgres:16.16-alpine` (10/12/2026, ultima minore della serie 16, supportata fino a novembre 2028). Con il tag mobile la versione dipendeva da quando era stata scaricata la base; ora gli aggiornamenti minori arrivano come modifica di questa riga.
+- Aggiornamento minore, stesso formato dei dati e nessuna migrazione: `docker compose build --pull db` e poi `docker compose up -d --no-deps db` (pochi secondi di fermo del database). Verifica: `docker compose exec db postgres --version` deve rispondere `16.16`.
+
 ## `2026-12-13` — repository senza riferimenti a istanze e servizi personali
 - Tolti dal repository i file per le immagini pronte su Docker Hub (`docker-compose.hub.yml`, `.env.hub.example`, `README-dockerhub.md`, `scripts/build-push.sh`) e la relativa sezione del README: lo stack si costruisce dai sorgenti con `docker compose build`.
 - `ckanext-dcatita`: nuova opzione `ckanext.dcatita.subcatalogs_extra_file` (variabile `CKANEXT__DCATITA__SUBCATALOGS_EXTRA_FILE`): file JSON locale dell'istanza con voci di subcatalog aggiuntive, messe in testa a quelle di `subcatalogs.json`. Serve per mappare i cataloghi propri dell'istanza senza modificare il file distribuito; tolta da `subcatalogs.json` la voce di un catalogo dimostrativo.
