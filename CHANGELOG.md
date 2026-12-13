@@ -1,7 +1,8 @@
 # Changelog
 
 ## `2026-12-13` — pulizia della cronologia attivita'
-- `scripts/maintenance.sh weekly`: cancella le attivita' (tabella `activity`) piu' vecchie di `ACTIVITY_KEEP_DAYS` giorni (default 90), tenendo per ogni dataset/organizzazione almeno le `ACTIVITY_KEEP` piu' recenti (default 5), con il comando di CKAN 2.12 `ckan clean activities` (a blocchi), poi `VACUUM (ANALYZE) activity`. Ogni harvest registra un'attivita' per dataset aggiornato: su un catalogo di circa 10.000 dataset harvestati la tabella era arrivata a 24 GB su 32 GB di database.
+- `scripts/maintenance.sh weekly`: cancella le attivita' (tabella `activity`) piu' vecchie di `ACTIVITY_KEEP_DAYS` giorni (default 90), tenendo per ogni dataset/organizzazione almeno le `ACTIVITY_KEEP` piu' recenti (default 5), poi `VACUUM (ANALYZE) activity`. Ogni harvest registra un'attivita' per dataset aggiornato: su un catalogo di circa 10.000 dataset harvestati la tabella era arrivata a 24 GB su 32 GB di database.
+- La pulizia non usa `ckan clean activities`: in CKAN 2.12 con `--keep` la soglia dei giorni viene ignorata (restano solo le ultime N attivita' per oggetto, anche se recenti) e la cancellazione avviene in un'unica transazione. `maintenance.sh` calcola una volta l'elenco delle attivita' piu' vecchie di `ACTIVITY_KEEP_DAYS` giorni e non tra le `ACTIVITY_KEEP` piu' recenti del loro oggetto, poi le cancella a blocchi da 50.000 con commit e avanzamento nel log.
 - Nuovo `scripts/maintenance.sh activity-shrink` (una tantum): stessa pulizia seguita da `VACUUM (FULL, ANALYZE) activity`, che restituisce lo spazio al disco. Durante il VACUUM FULL la tabella e' bloccata (harvest e modifiche ai dataset attendono): eseguirlo fuori orario.
 
 ## `2026-12-13` — immagine PostgreSQL: versione fissa 16.16

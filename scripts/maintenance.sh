@@ -36,6 +36,42 @@ ckan() { docker compose exec -T ckan ckan "$@"; }
 ACTIVITY_KEEP_DAYS="${ACTIVITY_KEEP_DAYS:-90}"
 ACTIVITY_KEEP="${ACTIVITY_KEEP:-5}"
 psql_ckan() { docker compose exec -T db psql -U postgres -d ckandb "$@"; }
+# Pulizia della cronologia attivita': cancella le attivita' piu' vecchie di
+# ACTIVITY_KEEP_DAYS giorni che non sono tra le ACTIVITY_KEEP piu' recenti del loro
+# oggetto (dataset, organizzazione...). Non si usa `ckan clean activities`: in CKAN
+# 2.12 con --keep la soglia dei giorni viene ignorata (tiene solo le ultime N) e la
+# cancellazione avviene in un'unica transazione. Qui: elenco calcolato una volta,
+# poi cancellazione a blocchi da 50.000 con commit e avanzamento nel log.
+activity_cleanup() {
+  case "$ACTIVITY_KEEP_DAYS$ACTIVITY_KEEP" in *[!0-9]*|'') echo "ACTIVITY_KEEP_DAYS/ACTIVITY_KEEP non numerici" >&2; return 1;; esac
+  psql_ckan -v ON_ERROR_STOP=1 <<SQL
+DO \$\$
+DECLARE n bigint; tot bigint := 0; totale bigint;
+BEGIN
+  CREATE TEMP TABLE _act_del AS
+    SELECT id FROM (
+      SELECT id, timestamp,
+             row_number() OVER (PARTITION BY object_id ORDER BY timestamp DESC) AS rn
+        FROM activity) w
+     WHERE rn > ${ACTIVITY_KEEP} AND timestamp < now() - make_interval(days => ${ACTIVITY_KEEP_DAYS});
+  CREATE INDEX ON _act_del (id);
+  SELECT count(*) INTO totale FROM _act_del;
+  RAISE NOTICE 'attivita'' da cancellare: %', totale;
+  COMMIT;
+  LOOP
+    EXIT WHEN NOT EXISTS (SELECT 1 FROM _act_del);
+    WITH b AS (DELETE FROM _act_del WHERE id IN (SELECT id FROM _act_del LIMIT 50000) RETURNING id),
+         d AS (DELETE FROM activity_detail WHERE activity_id IN (SELECT id FROM b))
+    DELETE FROM activity a USING b WHERE a.id = b.id;
+    GET DIAGNOSTICS n = ROW_COUNT;
+    tot := tot + n;
+    COMMIT;
+    RAISE NOTICE 'cancellate % / %', tot, totale;
+  END LOOP;
+  RAISE NOTICE 'ACTIVITY_DELETED=%', tot;
+END \$\$;
+SQL
+}
 
 case "${1:-}" in
   harvest-run)
@@ -62,7 +98,7 @@ case "${1:-}" in
   weekly)
     run weekly "--- inizio"
     run weekly "cronologia attivita': oltre $ACTIVITY_KEEP_DAYS giorni, tenendo le ultime $ACTIVITY_KEEP per oggetto"
-    ckan clean activities --offset-days "$ACTIVITY_KEEP_DAYS" --keep "$ACTIVITY_KEEP" -f >> "$LOG" 2>&1
+    activity_cleanup >> "$LOG" 2>&1
     psql_ckan -qAtc "VACUUM (ANALYZE) activity;" >> "$LOG" 2>&1     # spazio riusabile (il file non si riduce)
     docker builder prune -af --filter "until=168h" >> "$LOG" 2>&1     # build cache piu' vecchia di 7 giorni
     docker container prune -f >> "$LOG" 2>&1                          # container fermi (non i volumi!)
@@ -71,9 +107,9 @@ case "${1:-}" in
     ;;
   activity-shrink)
     run activity-shrink "--- inizio (tabella activity: $(psql_ckan -tAc "select pg_size_pretty(pg_total_relation_size('activity'))"))"
-    OUT=$(ckan clean activities --offset-days "$ACTIVITY_KEEP_DAYS" --keep "$ACTIVITY_KEEP" -f 2>&1)
-    echo "$OUT" | tee -a "$LOG"
-    if echo "$OUT" | grep -q "No activities found"; then
+    OUT=$(activity_cleanup 2>&1 | tee -a "$LOG")
+    echo "$OUT" | tail -1
+    if echo "$OUT" | grep -q "ACTIVITY_DELETED=0\b"; then
       # niente da recuperare: un VACUUM FULL riscriverebbe tutta la tabella per nulla
       run activity-shrink "nessuna attivita' oltre $ACTIVITY_KEEP_DAYS giorni: VACUUM FULL saltato (ridurre ACTIVITY_KEEP_DAYS?)"
     else
