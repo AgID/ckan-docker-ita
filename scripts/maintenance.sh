@@ -71,8 +71,14 @@ case "${1:-}" in
     ;;
   activity-shrink)
     run activity-shrink "--- inizio (tabella activity: $(psql_ckan -tAc "select pg_size_pretty(pg_total_relation_size('activity'))"))"
-    ckan clean activities --offset-days "$ACTIVITY_KEEP_DAYS" --keep "$ACTIVITY_KEEP" -f 2>&1 | tee -a "$LOG"
-    psql_ckan -qAtc "VACUUM (FULL, ANALYZE) activity;" 2>&1 | tee -a "$LOG"
+    OUT=$(ckan clean activities --offset-days "$ACTIVITY_KEEP_DAYS" --keep "$ACTIVITY_KEEP" -f 2>&1)
+    echo "$OUT" | tee -a "$LOG"
+    if echo "$OUT" | grep -q "No activities found"; then
+      # niente da recuperare: un VACUUM FULL riscriverebbe tutta la tabella per nulla
+      run activity-shrink "nessuna attivita' oltre $ACTIVITY_KEEP_DAYS giorni: VACUUM FULL saltato (ridurre ACTIVITY_KEEP_DAYS?)"
+    else
+      psql_ckan -qAtc "VACUUM (FULL, ANALYZE) activity;" 2>&1 | tee -a "$LOG"
+    fi
     run activity-shrink "--- fine (tabella activity: $(psql_ckan -tAc "select pg_size_pretty(pg_total_relation_size('activity'))"))"
     tail -2 "$LOG"
     ;;
