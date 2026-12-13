@@ -1,5 +1,9 @@
 # Changelog
 
+## `2026-12-13` — pulizia della cronologia attivita'
+- `scripts/maintenance.sh weekly`: cancella le attivita' (tabella `activity`) piu' vecchie di `ACTIVITY_KEEP_DAYS` giorni (default 90), tenendo per ogni dataset/organizzazione almeno le `ACTIVITY_KEEP` piu' recenti (default 5), con il comando di CKAN 2.12 `ckan clean activities` (a blocchi), poi `VACUUM (ANALYZE) activity`. Ogni harvest registra un'attivita' per dataset aggiornato: su un catalogo di circa 10.000 dataset harvestati la tabella era arrivata a 24 GB su 32 GB di database.
+- Nuovo `scripts/maintenance.sh activity-shrink` (una tantum): stessa pulizia seguita da `VACUUM (FULL, ANALYZE) activity`, che restituisce lo spazio al disco. Durante il VACUUM FULL la tabella e' bloccata (harvest e modifiche ai dataset attendono): eseguirlo fuori orario.
+
 ## `2026-12-13` — immagine PostgreSQL: versione fissa 16.16
 - `postgresql/Dockerfile`: l'immagine di base passa dal tag mobile `postgres:16-alpine` a `postgres:16.16-alpine` (10/12/2026, ultima minore della serie 16, supportata fino a novembre 2028). Con il tag mobile la versione dipendeva da quando era stata scaricata la base; ora gli aggiornamenti minori arrivano come modifica di questa riga.
 - Aggiornamento minore, stesso formato dei dati e nessuna migrazione: `docker compose build --pull db` e poi `docker compose up -d --no-deps db` (pochi secondi di fermo del database). Verifica: `docker compose exec db postgres --version` deve rispondere `16.16`.

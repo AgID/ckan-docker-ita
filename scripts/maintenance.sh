@@ -4,7 +4,14 @@
 #                                          sorgenti con frequenza scaduta e chiude quelli finiti; se non c'e' nulla termina subito
 #   scripts/maintenance.sh harvest-all     crea un job per TUTTE le sorgenti attive (ignora la frequenza) e lo avvia
 #   scripts/maintenance.sh daily           ogni notte: log harvest, job in limbo, log xloader, immagini dangling
-#   scripts/maintenance.sh weekly          ogni domenica: build cache Docker, container fermi
+#   scripts/maintenance.sh weekly          ogni domenica: cronologia attivita' vecchia, build cache Docker, container fermi
+#   scripts/maintenance.sh activity-shrink UNA TANTUM: pulizia della cronologia attivita' + VACUUM FULL della
+#                                          tabella activity per restituire lo spazio al disco. Durante il
+#                                          VACUUM FULL la tabella e' bloccata (harvest e modifiche ai dataset
+#                                          attendono): farlo fuori orario e senza harvest in corso.
+#   Cronologia attivita' (activity): si tengono gli ultimi ACTIVITY_KEEP_DAYS giorni (default 90) e,
+#   per ogni dataset/organizzazione, almeno le ACTIVITY_KEEP piu' recenti (default 5). Ogni harvest
+#   registra un'attivita' per dataset aggiornato: senza pulizia la tabella cresce di GB al mese.
 #   scripts/maintenance.sh xloader-refresh ricarica nel DataStore le risorse gia' caricate: NECESSARIO
 #                                          sui cataloghi harvestati, dove l'URL della risorsa e'
 #                                          persistente ma il contenuto del file cambia (l'harvest
@@ -26,6 +33,9 @@ LOG=/var/log/ckan212-maintenance.log
 ts() { date '+%F %T'; }
 run() { echo "$(ts) [$1] $*" >> "$LOG"; }
 ckan() { docker compose exec -T ckan ckan "$@"; }
+ACTIVITY_KEEP_DAYS="${ACTIVITY_KEEP_DAYS:-90}"
+ACTIVITY_KEEP="${ACTIVITY_KEEP:-5}"
+psql_ckan() { docker compose exec -T db psql -U postgres -d ckandb "$@"; }
 
 case "${1:-}" in
   harvest-run)
@@ -51,10 +61,20 @@ case "${1:-}" in
     ;;
   weekly)
     run weekly "--- inizio"
+    run weekly "cronologia attivita': oltre $ACTIVITY_KEEP_DAYS giorni, tenendo le ultime $ACTIVITY_KEEP per oggetto"
+    ckan clean activities --offset-days "$ACTIVITY_KEEP_DAYS" --keep "$ACTIVITY_KEEP" -f >> "$LOG" 2>&1
+    psql_ckan -qAtc "VACUUM (ANALYZE) activity;" >> "$LOG" 2>&1     # spazio riusabile (il file non si riduce)
     docker builder prune -af --filter "until=168h" >> "$LOG" 2>&1     # build cache piu' vecchia di 7 giorni
     docker container prune -f >> "$LOG" 2>&1                          # container fermi (non i volumi!)
     docker system df >> "$LOG" 2>&1
     run weekly "--- fine"
+    ;;
+  activity-shrink)
+    run activity-shrink "--- inizio (tabella activity: $(psql_ckan -tAc "select pg_size_pretty(pg_total_relation_size('activity'))"))"
+    ckan clean activities --offset-days "$ACTIVITY_KEEP_DAYS" --keep "$ACTIVITY_KEEP" -f 2>&1 | tee -a "$LOG"
+    psql_ckan -qAtc "VACUUM (FULL, ANALYZE) activity;" 2>&1 | tee -a "$LOG"
+    run activity-shrink "--- fine (tabella activity: $(psql_ckan -tAc "select pg_size_pretty(pg_total_relation_size('activity'))"))"
+    tail -2 "$LOG"
     ;;
   xloader-cleanup)
     # Un job xloader interrotto (container riavviato, worker ucciso) resta "pending"
@@ -101,6 +121,6 @@ case "${1:-}" in
     ckan xloader submit all-existing -y >> "$LOG" 2>&1
     ;;
   *)
-    echo "uso: $0 {harvest-run|harvest-all|daily|weekly|xloader-cleanup|xloader-refresh|xloader-retype [N]}" >&2; exit 2
+    echo "uso: $0 {harvest-run|harvest-all|daily|weekly|activity-shrink|xloader-cleanup|xloader-refresh|xloader-retype [N]}" >&2; exit 2
     ;;
 esac
