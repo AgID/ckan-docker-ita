@@ -38,6 +38,21 @@ ARGS+=("ckan.locale_default=${CKAN_LOCALE_DEFAULT:-it}"
        "ckan.uploads_enabled=True"
        "geonames.username=${GEONAMES_USERNAME:-demo}")
 
+# Xloader: senza queste chiavi i worker registravano i job in un SQLite dentro il
+# container (/tmp/xloader_jobs.db) e scaricavano i file dall'URL pubblico.
+# Le variabili CKANEXT__XLOADER__* del .env, se presenti, hanno la precedenza.
+if [[ "${CKAN__PLUGINS:-}" == *"xloader"* ]]; then
+  ARGS+=("ckanext.xloader.jobs_db.uri=${CKANEXT__XLOADER__JOBS_DB__URI:-${CKAN_SQLALCHEMY_URL}}"
+         "ckanext.xloader.site_url=${CKANEXT__XLOADER__SITE_URL:-http://ckan:5000}")
+  # Il token lo crea il servizio web (docker-entrypoint.d/01_setup_xloader.sh) e lo
+  # salva nel volume condiviso: qui lo leggono gli altri servizi. Il web non lo
+  # rilegge, cosi' un token non piu' valido (DB o segreti JWT cambiati) viene rifatto.
+  XLOADER_TOKEN_FILE="${CKAN_STORAGE_PATH:-/var/lib/ckan}/.ckan-docker-ita.xloader-token"
+  if [ "${1:-}" != "/srv/app/start_ckan.sh" ] && [ -s "$XLOADER_TOKEN_FILE" ]; then
+    ARGS+=("ckanext.xloader.api_token=$(cat "$XLOADER_TOKEN_FILE")")
+  fi
+fi
+
 ckan config-tool "$INI" "${ARGS[@]}" >/dev/null \
   && echo "[settings] ckan.ini allineato: ${#ARGS[@]} impostazioni" \
   || echo "[settings] ATTENZIONE: config-tool fallito"

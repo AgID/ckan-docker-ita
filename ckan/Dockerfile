@@ -35,7 +35,10 @@ RUN pip3 install --no-cache-dir -e git+https://github.com/ckan/ckanext-xloader.g
 # Backport del fix upstream 4572304 (xloader 2.6.0): su CKAN 2.12 notify()
 # chiamava resource_show su risorse appena marcate deleted -> NotFound nel
 # before_commit, che faceva fallire l'harvest (fetch/import). Rimuovere la
-# patch quando si passa a xloader >= 2.6.0.
+# patch (0001) quando si passa a xloader >= 2.6.0.
+# 0002: datastore_delete/datastore_create con il site user; senza utente, su CKAN
+# 2.12 con il plugin activity falliscono ("User not found") dopo aver gia'
+# cancellato la tabella. Non corretto a monte (xloader 2.8.0): tenerla.
 COPY patches/ckanext-xloader-patches ${APP_DIR}/patches/ckanext-xloader-patches
 RUN cd ${SRC_DIR}/ckanext-xloader && for f in ${APP_DIR}/patches/ckanext-xloader-patches/*.patch; do \
         echo "Applying $f"; patch -p1 < "$f"; done

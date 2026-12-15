@@ -1,0 +1,38 @@
+diff --git a/ckanext/xloader/loader.py b/ckanext/xloader/loader.py
+index 133164e..b89dc70 100644
+--- a/ckanext/xloader/loader.py
++++ b/ckanext/xloader/loader.py
+@@ -761,7 +761,8 @@ def send_resource_to_datastore(resource_id, headers, records):
+                'records': records}
+ 
+     from ckan import model
+-    context = {'model': model, 'ignore_auth': True}
++    user = p.toolkit.get_action('get_site_user')({'ignore_auth': True}, {})
++    context = {'model': model, 'user': user['name'], 'ignore_auth': True}
+     try:
+         p.toolkit.get_action('datastore_create')(context, request)
+     except p.toolkit.ValidationError as e:
+@@ -771,7 +772,8 @@ def send_resource_to_datastore(resource_id, headers, records):
+ 
+ def delete_datastore_resource(resource_id):
+     from ckan import model
+-    context = {'model': model, 'user': '', 'ignore_auth': True}
++    user = p.toolkit.get_action('get_site_user')({'ignore_auth': True}, {})
++    context = {'model': model, 'user': user['name'], 'ignore_auth': True}
+     try:
+         p.toolkit.get_action('datastore_delete')(context, dict(
+             id=resource_id, force=True))
+diff --git a/ckanext/xloader/plugin.py b/ckanext/xloader/plugin.py
+index 14a63ea..454ca99 100644
+--- a/ckanext/xloader/plugin.py
++++ b/ckanext/xloader/plugin.py
+@@ -295,7 +295,8 @@ def _remove_unsupported_resource_from_datastore(resource_id):
+     Double check the resource format. Only supported Xloader formats should have datastore tables.
+     If the resource format is not supported, we should delete the datastore tables.
+     """
+-    context = {"ignore_auth": True}
++    user = toolkit.get_action('get_site_user')({"ignore_auth": True}, {})
++    context = {"ignore_auth": True, "user": user["name"]}
+     try:
+         res = toolkit.get_action('resource_show')(context, {"id": resource_id})
+     except toolkit.ObjectNotFound:

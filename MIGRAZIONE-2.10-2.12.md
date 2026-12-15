@@ -186,6 +186,10 @@ docker compose exec ckan tail -f /var/lib/ckan/reindex.log
 - `/catalog.ttl` e `/dataset/<name>.ttl`: stesse URI di dataset e distribuzioni del
   2.10 (confrontare con un `catalog.ttl` salvato prima della migrazione).
 - Il validatore SHACL sul proprio catalogo (vedi il README, «Validazione SHACL»).
+- DataStore: ripubblicare una risorsa CSV e verificare che l'anteprima funzioni. Le colonne
+  `numeric`/`timestamp` senza `type_override` nel Data Dictionary (tabelle create via API o
+  Datapusher) diventano `text` al primo ricaricamento di xloader: per conservare il tipo,
+  impostarlo prima nel Data Dictionary della risorsa.
 - Il cron di manutenzione dell'host: vedi `scripts/crontab.example`.
 
 ### Rollback

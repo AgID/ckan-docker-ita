@@ -109,6 +109,6 @@ MSG
 fi
 
 # Impostazioni idempotenti di ckan.ini, comuni a web e worker
-/srv/app/ckan-ita-settings.sh || echo "[entrypoint] ATTENZIONE: ckan-ita-settings.sh fallito"
+/srv/app/ckan-ita-settings.sh "${1:-}" || echo "[entrypoint] ATTENZIONE: ckan-ita-settings.sh fallito"
 
 exec "$@"

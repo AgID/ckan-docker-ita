@@ -1,5 +1,13 @@
 # Changelog
 
+## `2026-12-15` — xloader: tabelle DataStore cancellate e configurazione dei worker
+- Su CKAN 2.12 con il plugin `activity`, xloader 2.5.0 poteva cancellare la tabella di una risorsa senza ricrearla: `delete_datastore_resource` chiamava `datastore_delete` senza utente e l'aggiornamento della risorsa falliva con `User not found` a tabella gia' eliminata. Succedeva quando al ricaricamento le colonne risultavano diverse: file con colonne aggiunte, tolte o rinominate, oppure colonne `numeric`/`timestamp` senza `type_override` nel Data Dictionary (possibile nelle tabelle create con la 2.10).
+- Nuova patch `patches/ckanext-xloader-patches/0002-...`: `datastore_delete` e `datastore_create` usano il site user. Il difetto e' presente anche in xloader 2.8.0, quindi la patch va tenuta anche aggiornando xloader. Corregge anche il primo caricamento con i tipi attivi, che falliva e ripiegava sul `COPY`.
+- `ckan-worker`, `ckan-gather` e `ckan-fetch` ricevono ora la configurazione di xloader, prima scritta solo nel `ckan.ini` del servizio web: `jobs_db.uri` e `site_url` sono in `setup/ckan-ita-settings.sh` (comune a tutti i servizi), il token e' salvato nel volume `ckan_storage`. Prima il worker registrava i job in un SQLite interno al container, perso a ogni ricreazione, e gli invii a xloader partiti dall'harvest venivano scartati per mancanza del token.
+- Le variabili `CKANEXT__XLOADER__JOBS_DB__URI`, `CKANEXT__XLOADER__SITE_URL` e `CKANEXT__XLOADER__API_TOKEN`, se gia' presenti nel `.env`, hanno la precedenza.
+- Aggiornamento: `docker compose build ckan`, poi `docker compose up -d`. Le risorse rimaste senza tabella si recuperano con `docker compose exec ckan ckan -c /srv/app/ckan.ini xloader submit <dataset>`.
+- Problemi segnalati da un fornitore che usa lo stack in produzione.
+
 ## `2026-12-13` — pulizia della cronologia attivita'
 - `scripts/maintenance.sh weekly`: cancella le attivita' (tabella `activity`) piu' vecchie di `ACTIVITY_KEEP_DAYS` giorni (default 90), tenendo per ogni dataset/organizzazione almeno le `ACTIVITY_KEEP` piu' recenti (default 5), poi `VACUUM (ANALYZE) activity`. Ogni harvest registra un'attivita' per dataset aggiornato: su un catalogo di circa 10.000 dataset harvestati la tabella era arrivata a 24 GB su 32 GB di database.
 - La pulizia non usa `ckan clean activities`: in CKAN 2.12 con `--keep` la soglia dei giorni viene ignorata (restano solo le ultime N attivita' per oggetto, anche se recenti) e la cancellazione avviene in un'unica transazione. `maintenance.sh` calcola una volta l'elenco delle attivita' piu' vecchie di `ACTIVITY_KEEP_DAYS` giorni e non tra le `ACTIVITY_KEEP` piu' recenti del loro oggetto, poi le cancella a blocchi da 50.000 con commit e avanzamento nel log.

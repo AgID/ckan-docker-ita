@@ -10,10 +10,20 @@ if [[ $CKAN__PLUGINS == *"xloader"* ]] && grep -qE "^ckanext.xloader.api_token ?
 elif [[ $CKAN__PLUGINS == *"xloader"* ]]; then
   echo "[init] Configuro ckanext.xloader"
   ckan config-tool "$CKAN_INI" "ckanext.xloader.api_token=$(ckan -c "$CKAN_INI" user token add "${CKAN_SYSADMIN_NAME:-ckan_admin}" xloader | tail -n 1 | tr -d '\t')"
-  ckan config-tool "$CKAN_INI" "ckanext.xloader.jobs_db.uri=${CKAN_SQLALCHEMY_URL}"
   ckan config-tool "$CKAN_INI" "ckan.datastore.write_url=${CKAN_DATASTORE_WRITE_URL}"
   ckan config-tool "$CKAN_INI" "ckan.datastore.read_url=${CKAN_DATASTORE_READ_URL}"
-  ckan config-tool "$CKAN_INI" "ckanext.xloader.site_url=http://ckan:5000"
+fi
+
+# jobs_db.uri e site_url stanno in ckan-ita-settings.sh (valgono per web e worker).
+# Il token va copiato nel volume condiviso per ckan-worker, ckan-gather e ckan-fetch.
+if [[ $CKAN__PLUGINS == *"xloader"* ]]; then
+  XLOADER_TOKEN_FILE="${CKAN_STORAGE_PATH:-/var/lib/ckan}/.ckan-docker-ita.xloader-token"
+  XLOADER_TOKEN="$(sed -nE 's/^ckanext\.xloader\.api_token ?= ?(\S+).*/\1/p' "$CKAN_INI" | tail -n 1)"
+  if [ -n "$XLOADER_TOKEN" ]; then
+    (umask 077; printf '%s\n' "$XLOADER_TOKEN" > "${XLOADER_TOKEN_FILE}.tmp") \
+      && mv "${XLOADER_TOKEN_FILE}.tmp" "$XLOADER_TOKEN_FILE" \
+      || echo "[init] ATTENZIONE: token xloader non salvato in $XLOADER_TOKEN_FILE"
+  fi
 fi
 
 if [[ $CKAN__PLUGINS == *"oai_pmh_server"* ]]; then
