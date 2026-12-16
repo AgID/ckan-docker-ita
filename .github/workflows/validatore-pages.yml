@@ -48,6 +48,8 @@ jobs:
         run: |
           mkdir -p ../../_site
           cp dist/index.html ../../_site/index.html
+          # versione per l'iframe di dati.gov.it, da scaricare e caricare a mano sul portale
+          cp dist/incorporato.html ../../_site/validatore.html
           touch ../../_site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
