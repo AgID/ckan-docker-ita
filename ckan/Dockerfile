@@ -55,7 +55,7 @@ RUN cd ${SRC_DIR}/ckanext-harvest && for f in ${APP_DIR}/patches/ckanext-harvest
         echo "Applying $f"; patch -p1 < "$f"; done
 
 # ---------------------------------------------------------------------
-#  ckanext-dcat upstream (DCAT-AP 3) + 15 patch minime (patches/ckanext-dcat-patches:
+#  ckanext-dcat upstream (DCAT-AP 3) + 16 patch minime (patches/ckanext-dcat-patches:
 #  subcatalog per organizzazione, fq multipli sul catalog.ttl, file-type nel
 #  JSON harvester, export completo temporaneo per EDP, priorita' tra sorgenti) + ckanext-dcatita (regole dati.gov.it via interfacce
 #  ufficiali di ckanext-dcat, vedi ckanext-dcatita/README.md)

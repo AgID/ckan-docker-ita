@@ -156,7 +156,7 @@ class DCATAPITHarvesterPlugin(p.SingletonPlugin):
     def _get_resource_uri_id_mapping(self, pkg_id):
         ret = {}
 #        log.info("DATASET DICT: %s", dataset_dict)
-        dataset = p.toolkit.get_action('package_show')({}, {'id': pkg_id})
+        dataset = p.toolkit.get_action('package_show')({'ignore_auth': True}, {'id': pkg_id})
 #        log.info("DATASET ----------- %s", dataset)
         for resource in dataset.get('resources', []):
             res_id = resource.get('id', None)

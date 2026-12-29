@@ -12,7 +12,7 @@
 - **CKAN 2.12.1** (Python 3.14, SQLAlchemy 2) sull'immagine ufficiale `ckan/ckan-base`.
 - **DCAT-AP_IT** — `ckan/ckanext-dcatapit` (fork Geosolutions, adeguato a 2.12): form,
   vocabolari, profilo RDF `it_dcat_ap`.
-- **Linked Open Data / DCAT-AP 3** — `ckanext-dcat` **2.4.4** upstream (15 patch minime in
+- **Linked Open Data / DCAT-AP 3** — `ckanext-dcat` **2.4.4** upstream (16 patch minime in
   `ckan/patches/ckanext-dcat-patches/`) con export `catalog.rdf` / `catalog.ttl`,
   `/dataset/{id}.rdf|.ttl|.jsonld`.
 - **`ckan/ckanext-dcatita`** — regole dati.gov.it (normalizzazione dei cataloghi federati,

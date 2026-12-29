@@ -1,5 +1,11 @@
 # Changelog
 
+## `2026-12-29` — harvest: aggiornamento dei dataset privati
+- Nuova patch `patches/ckanext-dcat-patches/16_existing_dataset_private.patch` (`harvesters/base.py`): la lettura del dataset gia' harvestato usa `ignore_auth`. Prima avveniva senza utente: se il dataset era stato reso privato, `package_show` sollevava `NotAuthorized` e il fetch consumer si fermava, bloccando anche gli harvest delle altre sorgenti. Il difetto e' presente in ckanext-dcat 2.4.4 upstream, quindi la patch va tenuta anche aggiornando l'estensione.
+- `ckanext-dcatapit` (`dcat/harvester.py`): stessa correzione nella rilettura del dataset che collega le traduzioni delle risorse.
+- La visibilita' non cambia: i dataset privati restano privati.
+- Aggiornamento: `docker compose build ckan`, poi `docker compose up -d`.
+
 ## `2026-12-15` — xloader: tabelle DataStore cancellate e configurazione dei worker
 - Su CKAN 2.12 con il plugin `activity`, xloader 2.5.0 poteva cancellare la tabella di una risorsa senza ricrearla: `delete_datastore_resource` chiamava `datastore_delete` senza utente e l'aggiornamento della risorsa falliva con `User not found` a tabella gia' eliminata. Succedeva quando al ricaricamento le colonne risultavano diverse: file con colonne aggiunte, tolte o rinominate, oppure colonne `numeric`/`timestamp` senza `type_override` nel Data Dictionary (possibile nelle tabelle create con la 2.10).
 - Nuova patch `patches/ckanext-xloader-patches/0002-...`: `datastore_delete` e `datastore_create` usano il site user. Il difetto e' presente anche in xloader 2.8.0, quindi la patch va tenuta anche aggiornando xloader. Corregge anche il primo caricamento con i tipi attivi, che falliva e ripiegava sul `COPY`.
