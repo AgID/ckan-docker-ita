@@ -1,4 +1,4 @@
-import { MAX_BYTES, buildProfiles, datasetFromText, detectFormat, runValidation, groupResults, stats, pagingInfo, catalogIris, mergePages, PROFILE_LABELS } from './engine.js'
+import { MAX_BYTES, buildProfiles, datasetFromText, detectFormat, runValidation, groupResults, stats, emptyCatalogError, pagingInfo, catalogIris, mergePages, PROFILE_LABELS } from './engine.js'
 import edp from '../../shapes/edp/shapes.ttl'
 import edpDeprecated from '../../shapes/edp/deprecateduris.ttl'
 import edpRecommended from '../../shapes/edp/shapes_recommended.ttl'
@@ -156,6 +156,7 @@ async function fetchAllPages () {
   let bytes = 0
   let fmt = ''
   let stopped = ''
+  let vuoto = ''
   try {
     const profiles = await getProfiles()
     for (let n = 1; n <= MAX_PAGES; n++) {
@@ -186,7 +187,7 @@ async function fetchAllPages () {
       text = null
       const st = stats(ds)
       const pg = pagingInfo(ds)
-      if (n === 1) { last = pg.last; total = pg.total }
+      if (n === 1) { last = pg.last; total = pg.total; vuoto = emptyCatalogError(ds, st) }
       // pagina vuota oltre la fine (portali senza hydra): ci si ferma senza contarla
       if (n > 1 && !st.datasets && !st.services) break
       const { results, meta } = await runValidation(ds, profiles, sel, { ipaCache })
@@ -196,6 +197,7 @@ async function fetchAllPages () {
       if (n === MAX_PAGES) stopped = `fermata al tetto di ${MAX_PAGES} pagine`
     }
     const merged = mergePages(pages)
+    if (vuoto && !merged.stats.datasets && !merged.stats.services) throw new Error(vuoto)
     const ms = Math.round(performance.now() - t0)
     const base = $('#ckan-base').value.trim().replace(/\/+$/, '')
     const nome = `${base.replace(/^https?:\/\//, '')} · catalog.${$('#ckan-format').value} · ${pages.length} ${pages.length === 1 ? 'pagina' : 'pagine'}`
@@ -285,6 +287,8 @@ async function validate () {
       throw new Error(`Il file non è RDF valido (${fmtLabel(fmt)}): ${e.message}`)
     }
     const st = stats(ds)
+    const vuoto = emptyCatalogError(ds, st)
+    if (vuoto) throw new Error(vuoto)
     setStatus('busy', `Valido ${st.triples.toLocaleString('it-IT')} triple…`)
     await new Promise(r => setTimeout(r, 30))
     const profiles = await getProfiles()

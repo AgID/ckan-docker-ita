@@ -1,5 +1,10 @@
 # Changelog
 
+## `2026-12-31` — validatore: errore esplicito se il catalogo non contiene dataset
+- Un catalogo senza risorse `dcat:Dataset` o `dcat:DataService` (per esempio con i soli tipi `dcatapit:`) risultava «Conforme» perche' le regole non trovavano nulla da controllare. Ora l'esito e' un errore, con l'indicazione di aggiungere i tipi `dcat:` quando ci sono solo quelli `dcatapit:`.
+- `tools/validate_edp_shacl.py`: esito `NON VALIDABILE`, codice di uscita 2, `conforms: false` e nuovo campo `error` nel JSON.
+- `tools/validatore-web`: messaggio di errore al posto dell'esito, sia per un file sia con «Tutte le pagine». Chi ospita una copia della pagina deve ripubblicarla.
+
 ## `2026-12-29` — harvest: aggiornamento dei dataset privati
 - Nuova patch `patches/ckanext-dcat-patches/16_existing_dataset_private.patch` (`harvesters/base.py`): la lettura del dataset gia' harvestato usa `ignore_auth`. Prima avveniva senza utente: se il dataset era stato reso privato, `package_show` sollevava `NotAuthorized` e il fetch consumer si fermava, bloccando anche gli harvest delle altre sorgenti. Il difetto e' presente in ckanext-dcat 2.4.4 upstream, quindi la patch va tenuta anche aggiornando l'estensione.
 - `ckanext-dcatapit` (`dcat/harvester.py`): stessa correzione nella rilettura del dataset che collega le traduzioni delle risorse.

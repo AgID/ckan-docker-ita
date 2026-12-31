@@ -50,7 +50,8 @@ Opzioni:
 Le shape italiane stanno in tools/shapes/ accanto allo script; se lo script e'
 stato scaricato da solo vengono prese da SHAPES_IT_BASE.
 
-Uscita: codice 0 se non ci sono Violation, 1 se ce ne sono, 2 per errori.
+Uscita: codice 0 se non ci sono Violation, 1 se ce ne sono, 2 per errori
+(anche se il catalogo non contiene nessun dcat:Dataset o dcat:DataService).
 Dipendenze: pip install rdflib pyshacl
 Nota: dati.gov.it va interrogato senza "www" (la WAF blocca le richieste non-browser).
 """
@@ -324,6 +325,18 @@ def short(u):
     return u
 
 
+def empty_catalog_msg(n_dcatapit):
+    """Messaggio per un catalogo senza dcat:Dataset ne' dcat:DataService: le regole non
+    agganciano nulla e l'esito sarebbe «conforme» a vuoto. Stessa logica di
+    emptyCatalogError() in validatore-web/src/engine.js."""
+    msg = "nessun dcat:Dataset o dcat:DataService trovato, non c'e' nulla da validare."
+    if n_dcatapit:
+        msg += (f" Ci sono {n_dcatapit} risorse di tipo dcatapit:Dataset senza il tipo dcat:Dataset:"
+                " aggiungere a catalogo, dataset e distribuzioni anche i tipi dcat:Catalog,"
+                " dcat:Dataset e dcat:Distribution.")
+    return msg
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("base", nargs="?", help="URL base CKAN, es. https://dati.gov.it/opendata")
@@ -406,7 +419,7 @@ def main():
     RDF_TYPE = URIRef("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
     counts = collections.Counter()
     examples = collections.defaultdict(list)
-    n_ds = n_dist = n_triples = 0
+    n_ds = n_dist = n_serv = n_dcatapit = n_triples = 0
     hvd_found = [0, 0, 0]
     ipa_meta = {"checked": 0, "notFound": 0, "error": ""}
     ipa_codes, ipa_missing = set(), set()
@@ -418,6 +431,8 @@ def main():
         data.parse(data=text, format=guess_format(text, src), publicID=REL_BASE)
         n_ds += len(set(data.subjects(RDF_TYPE, URIRef("http://www.w3.org/ns/dcat#Dataset"))))
         n_dist += len(set(data.subjects(RDF_TYPE, URIRef("http://www.w3.org/ns/dcat#Distribution"))))
+        n_serv += len(set(data.subjects(RDF_TYPE, URIRef("http://www.w3.org/ns/dcat#DataService"))))
+        n_dcatapit += len(set(data.subjects(RDF_TYPE, URIRef("http://dati.gov.it/onto/dcatapit#Dataset"))))
         n_triples += len(data)
         for prof in profiles:
             shapes = shapes_by_profile[prof]
@@ -489,8 +504,12 @@ def main():
 
     n_viol = sum(v for (s, *_), v in counts.items() if s == "Violation")
     n_warn = sum(v for (s, *_), v in counts.items() if s == "Warning")
-    conforms = n_viol == 0
-    print(f"\nEsito: {'CONFORME' if conforms else 'NON CONFORME'}  "
+    error = "" if n_ds or n_serv else empty_catalog_msg(n_dcatapit)
+    conforms = n_viol == 0 and not error
+    esito = "NON VALIDABILE" if error else "CONFORME" if conforms else "NON CONFORME"
+    if error:
+        print(f"ERRORE: {error}", file=sys.stderr)
+    print(f"\nEsito: {esito}  "
           f"Violation: {n_viol}  Warning: {n_warn}  Info: {sum(counts.values()) - n_viol - n_warn}\n")
     multi = len(profiles) > 1
     order = {"Violation": 0, "Warning": 1, "Info": 2}
@@ -511,7 +530,7 @@ def main():
     if a.json:
         with open(a.json, "w", encoding="utf-8") as fh:
             json.dump({"profile": f"DCAT-AP {a.dcatap} Level {a.level}", "profiles": profiles,
-                       "conforms": conforms,
+                       "conforms": conforms, "error": error,
                        "datasets": n_ds, "distributions": n_dist,
                        "violations": n_viol, "warnings": n_warn,
                        "results": [{"severity": s, "profilo": pr, "path": p, "rule": r, "count": n,
@@ -519,7 +538,7 @@ def main():
                                    for (s, pr, p, r), n in counts.items()]},
                       fh, ensure_ascii=False, indent=2)
         print(f"\nRiepilogo JSON: {a.json}")
-    return 1 if n_viol else 0
+    return 2 if error else 1 if n_viol else 0
 
 
 if __name__ == "__main__":

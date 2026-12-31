@@ -97,6 +97,17 @@ export function stats (ds) {
   }
 }
 
+// Catalogo senza dcat:Dataset ne' dcat:DataService: le regole non agganciano nulla e l'esito
+// sarebbe «Conforme» a vuoto. Restituisce il messaggio di errore, '' se c'e' qualcosa da validare.
+// Stessa logica di empty_catalog_msg() in tools/validate_edp_shacl.py.
+export function emptyCatalogError (ds, st = stats(ds)) {
+  if (st.datasets || st.services) return ''
+  const n = new Set([...ds.match(null, rdf.namedNode(NS.rdf + 'type'), rdf.namedNode('http://dati.gov.it/onto/dcatapit#Dataset'))].map(q => q.subject.value)).size
+  return 'Catalogo non validabile: nessun dcat:Dataset o dcat:DataService trovato.' + (n
+    ? ` Ci sono ${n} risorse di tipo dcatapit:Dataset senza il tipo dcat:Dataset: aggiungere a catalogo, dataset e distribuzioni anche i tipi dcat:Catalog, dcat:Dataset e dcat:Distribution.`
+    : '')
+}
+
 // ---- paginazione del catalogo (hydra:PagedCollection di ckanext-dcat)
 // Numero dell'ultima pagina e della successiva, letti dal ?page=N degli URL hydra;
 // null se il file non e' paginato.
