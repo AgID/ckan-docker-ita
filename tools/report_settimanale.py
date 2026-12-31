@@ -451,6 +451,12 @@ def process_org(org, sources, base, profiles, rnd):
                         pages.append((u, parse(body, u)))
                     except Exception:
                         pass
+        # senza dcat:Dataset ne' dcat:DataService le regole non agganciano nulla: sarebbe «conforme» a vuoto
+        def quanti(classe):
+            return sum(len(set(g.subjects(RDF_TYPE, URIRef(classe)))) for _, g in pages)
+        if not quanti(DCAT + "Dataset") and not quanti(DCAT + "DataService"):
+            rep["endpoints"][-1]["errore_catalogo"] = "catalogo non validabile: " + V.empty_catalog_msg(quanti("http://dati.gov.it/onto/dcatapit#Dataset"))
+            continue
         for u, g in pages:
             righe, cnt, hvd = validate_graph(g, profiles)
             rep["righe"] += righe
